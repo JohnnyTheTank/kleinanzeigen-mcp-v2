@@ -1,5 +1,7 @@
-# Publishes to npm when a version tag (v1.2.3) is pushed, with npm provenance: users can check on
-# npmjs.com that the package was built from this repository by this workflow, not on a laptop.
+# Publishes to npm when a version tag (v1.2.3) is pushed. Authentication is npm Trusted Publishing
+# (OIDC): npm accepts short-lived credentials from exactly this repository, this workflow file and
+# the "npm" environment, so there is no long-lived token to leak. Provenance is attached
+# automatically: users can check on npmjs.com that the package was built here, not on a laptop.
 name: Release
 on:
   push:
@@ -14,17 +16,27 @@ jobs:
     environment: npm
     permissions:
       contents: read
-      id-token: write
+      id-token: write # OIDC for npm Trusted Publishing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          # A poisoned dependency cache could read the OIDC token; publishing never uses one.
+          package-manager-cache: false
       - name: Tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - name: npm supports Trusted Publishing (11.5.1 or newer)
+        run: |
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) {
+              console.error(`npm ${process.argv[1]} is too old for Trusted Publishing`);
+              process.exit(1);
+            }' "$(npm --version)"
       # A version published by hand already is left alone, so the run stays green.
       - name: Already on npm?
         id: check
@@ -36,6 +48,4 @@ jobs:
       - if: steps.check.outputs.published != 'true'
         run: npm ci
       - if: steps.check.outputs.published != 'true'
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
