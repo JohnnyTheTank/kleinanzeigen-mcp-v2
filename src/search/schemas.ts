@@ -21,7 +21,15 @@ export const ListingSummary = z.object({
     .optional()
     .describe('As shown, e.g. "Heute, 10:28" or "27.11.2026". Missing on top ads.'),
   snippet: z.string().optional(),
-  shipping: z.string().optional().describe('e.g. "Versand möglich".'),
+  shipping: z.string().optional().describe('"Versand möglich" or "Nur Abholung".'),
+  wanted: z
+    .boolean()
+    .optional()
+    .describe('true for a "Gesuch" (someone looking for the item, not selling it).'),
+  tags: z
+    .array(z.string())
+    .optional()
+    .describe('Other labels on the card, e.g. "Gesuch" or "Direkt kaufen".'),
   shop: z.string().optional().describe('Name of the commercial shop, for PRO sellers.'),
   image: z.string().optional(),
   image_count: z.number().int().optional(),
@@ -33,7 +41,11 @@ export const SearchResult = z.object({
   page: z.number().int(),
   next_page: z.number().int().nullable(),
   total: z.number().int().nullable().describe('Total matches as reported by Kleinanzeigen.'),
-  items: z.array(ListingSummary),
+  items: z.array(ListingSummary).describe('The matches; total counts these.'),
+  nearby_items: z
+    .array(ListingSummary)
+    .optional()
+    .describe('Suggestions Kleinanzeigen appends from outside the search (wider radius or looser match).'),
 });
 export type SearchResult = z.infer<typeof SearchResult>;
 

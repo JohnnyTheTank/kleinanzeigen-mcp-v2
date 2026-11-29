@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-11-29
+
+### Fixed
+
+- `kleinanzeigen_search` no longer mixes in the suggestions Kleinanzeigen appends below the matches (wider radius
+  or looser match). `items` and `total` now agree; the suggestions are returned separately as `nearby_items`.
+- Card labels such as "Gesuch" are no longer reported as shipping. Results carry `wanted: true` for wanted ads
+  and other labels in `tags`.
+
 ## [1.0.0] - 2026-11-29
 
 First release.

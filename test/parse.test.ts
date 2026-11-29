@@ -65,6 +65,25 @@ describe('parseSearchPage', () => {
     expect(r.next_page).toBeNull();
   });
 
+  it('keeps suggestions from outside the search apart and marks wanted ads', async () => {
+    const r = parseSearchPage(
+      await fixture('search-with-suggestions.html'),
+      'https://www.kleinanzeigen.de/s-85232/metallbett-120x200/k0l5976r50',
+    );
+    expect(r.total).toBe(2);
+    expect(r.items.map((i) => i.id)).toEqual(['3100000001', '3100000002']);
+    expect(r.items[1]).toMatchObject({ distance: '13 km', shipping: 'Versand möglich' });
+    expect(r.items[1]?.tags).toBeUndefined();
+    expect(r.nearby_items).toHaveLength(1);
+    expect(r.nearby_items?.[0]).toMatchObject({
+      id: '3100000003',
+      distance: '434 km',
+      wanted: true,
+      tags: ['Gesuch'],
+    });
+    expect(r.nearby_items?.[0]?.shipping).toBeUndefined();
+  });
+
   it('reports zero results', async () => {
     const r = parseSearchPage(await fixture('search-empty.html'), 'https://www.kleinanzeigen.de/s-x/k0');
     expect(r).toMatchObject({ total: 0, items: [], next_page: null });

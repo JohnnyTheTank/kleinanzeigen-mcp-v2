@@ -41,60 +41,78 @@ function pageFromUrl(url: string): number {
   return m ? Number(m[1]) : 1;
 }
 
-/** Parses a search result page (the Astro based layout used since autumn 2026). */
-export function parseSearchPage(html: string, finalUrl: string): SearchResult {
-  const root = parse(html);
-  const items: ListingSummary[] = [];
-  const seen = new Set<string>();
+/** One result card (<article data-adid>) of a search page. */
+function parseCard(article: HTMLElement, id: string, finalUrl: string): ListingSummary {
+  const href = article.getAttribute('data-href') ?? article.querySelector('h3 a')?.getAttribute('href');
+  const h3 = article.querySelector('h3');
+  const textBlock = h3?.parentNode as HTMLElement | undefined;
+  const blockChildren = elementChildren(textBlock);
+  const snippet = blockChildren.find((c) => c.tagName === 'P');
+  const priceDiv = blockChildren.find((c) => c.tagName === 'DIV');
+  const prices = priceDiv ? priceDiv.querySelectorAll('p').map((p) => clean(p.text)) : [];
 
-  for (const article of root.querySelectorAll('article[data-adid]')) {
+  // Content column: [meta (location, distance, date)] [title block] [tags] [shop]
+  const content = elementChildren(article)[1];
+  const blocks = elementChildren(content);
+  const spans = blocks[0]?.querySelectorAll('span').map((s) => clean(s.text)) ?? [];
+  const distance = spans.find((s) => /^\(.*km\)$/.test(s))?.slice(1, -1);
+  const metaSpans = spans.filter((s) => !/^\(.*km\)$/.test(s));
+  // Kleinanzeigen puts labels such as "Versand möglich", "Nur Abholung" or "Gesuch" in the same slot.
+  const tags = blocks
+    .slice(2)
+    .filter((b) => !b.querySelector('a[href^="/pro/"]'))
+    .flatMap((b) => {
+      const spanTexts = b.querySelectorAll('span').map((x) => clean(x.text));
+      return spanTexts.length ? spanTexts : [clean(b.text)];
+    })
+    .filter((t) => t !== '');
+  const shipping = tags.find((t) => /versand|abholung/i.test(t));
+  const otherTags = tags.filter((t) => t !== shipping);
+  const shopLink =
+    article.querySelector('a[href^="/pro/"] span') ?? article.querySelector('a[href^="/pro/"]');
+  const img = article.querySelector('img');
+  const countText = article.querySelector('[data-image-container] > div')?.text;
+
+  return {
+    id,
+    title: clean(h3?.text),
+    url: absolute(finalUrl, href) ?? '',
+    price: parsePrice(prices[0]),
+    ...(prices[1] ? { old_price: prices[1] } : {}),
+    ...(metaSpans[0] ? { location: metaSpans[0] } : {}),
+    ...(distance ? { distance } : {}),
+    ...(metaSpans[1] ? { posted: metaSpans[1] } : {}),
+    ...(opt(snippet?.text) ? { snippet: opt(snippet?.text) } : {}),
+    ...(shipping ? { shipping } : {}),
+    ...(otherTags.some((t) => /^gesuch$/i.test(t)) ? { wanted: true } : {}),
+    ...(otherTags.length ? { tags: otherTags } : {}),
+    ...(opt(shopLink?.text) && shopLink?.text !== 'PRO' ? { shop: opt(shopLink?.text) } : {}),
+    ...(img ? { image: largeImage(img.getAttribute('src')) } : {}),
+    ...(countText && /^\d+$/.test(clean(countText)) ? { image_count: Number(clean(countText)) } : {}),
+  };
+}
+
+function parseCards(root: HTMLElement | null, finalUrl: string, seen: Set<string>): ListingSummary[] {
+  const items: ListingSummary[] = [];
+  for (const article of root?.querySelectorAll('article[data-adid]') ?? []) {
     const id = article.getAttribute('data-adid');
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    const href = article.getAttribute('data-href') ?? article.querySelector('h3 a')?.getAttribute('href');
-    const h3 = article.querySelector('h3');
-    const textBlock = h3?.parentNode as HTMLElement | undefined;
-    const blockChildren = elementChildren(textBlock);
-    const snippet = blockChildren.find((c) => c.tagName === 'P');
-    const priceDiv = blockChildren.find((c) => c.tagName === 'DIV');
-    const prices = priceDiv ? priceDiv.querySelectorAll('p').map((p) => clean(p.text)) : [];
-
-    // Content column: [meta (location, date)] [title block] [shipping] [shop]
-    const columns = elementChildren(article);
-    const content = columns[1];
-    const spans =
-      elementChildren(content)[0]
-        ?.querySelectorAll('span')
-        .map((s) => clean(s.text)) ?? [];
-    const distance = spans.find((s) => /^\(.*km\)$/.test(s))?.slice(1, -1);
-    const metaSpans = spans.filter((s) => !/^\(.*km\)$/.test(s));
-    const shipping =
-      article.querySelector('[data-dhl-promotion]')?.text ??
-      elementChildren(content)
-        .slice(2)
-        .map((d) => clean(d.text))
-        .find((t) => /versand|abholung/i.test(t));
-    const shopLink =
-      article.querySelector('a[href^="/pro/"] span') ?? article.querySelector('a[href^="/pro/"]');
-    const img = article.querySelector('img');
-    const countText = article.querySelector('[data-image-container] > div')?.text;
-
-    items.push({
-      id,
-      title: clean(h3?.text),
-      url: absolute(finalUrl, href) ?? '',
-      price: parsePrice(prices[0]),
-      ...(prices[1] ? { old_price: prices[1] } : {}),
-      ...(metaSpans[0] ? { location: metaSpans[0] } : {}),
-      ...(distance ? { distance } : {}),
-      ...(metaSpans[1] ? { posted: metaSpans[1] } : {}),
-      ...(opt(snippet?.text) ? { snippet: opt(snippet?.text) } : {}),
-      ...(opt(shipping) ? { shipping: opt(shipping) } : {}),
-      ...(opt(shopLink?.text) && shopLink?.text !== 'PRO' ? { shop: opt(shopLink?.text) } : {}),
-      ...(img ? { image: largeImage(img.getAttribute('src')) } : {}),
-      ...(countText && /^\d+$/.test(clean(countText)) ? { image_count: Number(clean(countText)) } : {}),
-    });
+    items.push(parseCard(article, id, finalUrl));
   }
+  return items;
+}
+
+/** Parses a search result page (the Astro based layout used since autumn 2026). */
+export function parseSearchPage(html: string, finalUrl: string): SearchResult {
+  const root = parse(html);
+  const seen = new Set<string>();
+  // Real matches are in #srchrslt-adtable. Below them Kleinanzeigen may append suggestions from
+  // outside the search (#srchrslt-adtable-altads: wider radius, looser match); keep those apart.
+  const mainList = root.querySelector('#srchrslt-adtable');
+  const altList = root.querySelector('#srchrslt-adtable-altads');
+  const items = parseCards(mainList ?? root, finalUrl, seen);
+  const nearby = parseCards(altList, finalUrl, seen);
 
   const text = clean(root.querySelector('body')?.text ?? root.text);
   let total: number | null = null;
@@ -107,7 +125,14 @@ export function parseSearchPage(html: string, finalUrl: string): SearchResult {
   const hasNext = root
     .querySelectorAll('a[href]')
     .some((a) => (a.getAttribute('href') ?? '').match(new RegExp(`[/-]seite:${page + 1}/`)) !== null);
-  return { url: finalUrl, page, next_page: hasNext ? page + 1 : null, total, items };
+  return {
+    url: finalUrl,
+    page,
+    next_page: hasNext ? page + 1 : null,
+    total,
+    items,
+    ...(nearby.length ? { nearby_items: nearby } : {}),
+  };
 }
 
 function htmlToText(el: HTMLElement | null): string {

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "kleinanzeigen-mcp-v2",
   "display_name": "Kleinanzeigen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search Kleinanzeigen.de and publish and manage your own ads.",
   "long_description": "Search listings on kleinanzeigen.de by keyword, place, radius, price and category, and read full listings. With kleinanzeigen-bot installed, prepare ads from your photos and publish, update, reserve, extend or delete them in your account. Public and destructive actions ask for confirmation.",
   "author": {
