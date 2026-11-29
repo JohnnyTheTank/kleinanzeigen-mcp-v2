@@ -29,4 +29,5 @@ First release.
   sub-paths.
 
 Tested with a real account against kleinanzeigen-bot `2026+2687db6` (`latest`, 2026-11-15: sign-in, `list`,
-`verify`, `status`) and `2026+4669aa2` (`preview`, 2026-11-29: also `fields` and `draft`).
+`verify`, `status`) and `2026+4669aa2` (`preview`, 2026-11-29: also `fields`, `draft` and `publish` of a real ad
+with photo, category attributes and pickup location).
