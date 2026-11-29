@@ -85,8 +85,12 @@ export function publishedIds(stderr: string): string[] {
 
 const LEVEL = /^\[(DEBUG|INFO|WARNING|ERROR|CRITICAL)\]\s?/;
 
-export function summarize(exitCode: number | null, stderr: string, stdout = ''): BotRunSummary {
-  const all = [...lines(stderr), ...lines(stdout)];
+/**
+ * The bot logs to stderr; stdout carries only the ASCII banner and command output (list, status,
+ * fields), so the summary is built from stderr alone.
+ */
+export function summarize(exitCode: number | null, stderr: string): BotRunSummary {
+  const all = lines(stderr);
   const summary = [...all].reverse().find((l) => /DONE:/.test(l));
   const errors = all
     .filter((l) => /^\[(WARNING|ERROR|CRITICAL)\]/.test(l) || /Traceback|Error:/.test(l))

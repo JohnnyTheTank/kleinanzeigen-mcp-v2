@@ -162,7 +162,7 @@ function spawnBot(config: Config, args: string[], opts: BotRunOptions): Promise<
 /** Runs the bot and throws a BotFailedError (with a hint) unless it exits 0. */
 export async function runBot(config: Config, opts: BotRunOptions): Promise<BotRunSummary & BotRawResult> {
   const raw = await runBotRaw(config, opts);
-  const result = summarize(raw.exitCode, raw.stderr, raw.stdout);
+  const result = summarize(raw.exitCode, raw.stderr);
   if (raw.exitCode !== 0) {
     const hint = failureHint(`${raw.stderr}\n${raw.stdout}`);
     const detail = result.errors.length
