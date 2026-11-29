@@ -101,14 +101,24 @@ jobs:
             "$archive"
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
+      # The registry checks the npm package (mcpName) and rejects a version npm does not show yet.
+      # After npm publish that took about two minutes (v1.1.2), so wait for it first.
+      - name: Wait until npm shows the version
+        if: steps.registry.outputs.published != 'true'
+        run: |
+          for i in $(seq 1 40); do
+            npm view "kleinanzeigen-mcp-v2@${GITHUB_REF_NAME#v}" version --prefer-online >/dev/null 2>&1 && exit 0
+            sleep 15
+          done
+          echo "::error::npm does not show ${GITHUB_REF_NAME} after 10 minutes."
+          exit 1
       - name: Publish to the MCP Registry
         if: steps.registry.outputs.published != 'true'
         run: |
           ./mcp-publisher login github-oidc
-          # The registry checks the npm package (mcpName), which can take a minute to show up after npm publish.
           for attempt in 1 2 3 4 5; do
             ./mcp-publisher publish && exit 0
-            echo "::warning::MCP Registry publish attempt $attempt failed; retrying in 30 s."
-            sleep 30
+            echo "::warning::MCP Registry publish attempt $attempt failed; retrying in 60 s."
+            sleep 60
           done
           exit 1
