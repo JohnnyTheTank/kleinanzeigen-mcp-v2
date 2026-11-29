@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+// Stand-in for kleinanzeigen-bot in tests. Records every call to $FAKE_BOT_LOG (JSON lines)
+// and mimics the real bot's output format. $FAKE_BOT_MODE switches failure modes.
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const args = process.argv.slice(2);
+const command = args[0];
+const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const mode = process.env.FAKE_BOT_MODE ?? '';
+const configFile = opt('config');
+
+if (process.env.FAKE_BOT_LOG) {
+  appendFileSync(
+    process.env.FAKE_BOT_LOG,
+    `${JSON.stringify({
+      args,
+      cwd: process.cwd(),
+      username: process.env.KLEINANZEIGEN_BOT_USERNAME ?? null,
+      config: configFile ? readFileSync(configFile, 'utf8') : null,
+    })}\n`,
+  );
+}
+
+const log = (level, msg) => process.stderr.write(`\x1b[32m[${level}]\x1b[0m ${msg}\n`);
+const banner = () =>
+  process.stdout.write('  _  __ _       _                          _\n kleinanzeigen-bot 2026.11.15\n');
+
+function adFiles() {
+  const text = readFileSync(configFile, 'utf8');
+  const block = text.split('ad_files:')[1] ?? '';
+  const root = path.dirname(configFile);
+  return [...block.matchAll(/^\s+- "?(\.\/[^"\n]+)"?$/gm)].flatMap((m) => {
+    const f = m[1];
+    if (!f.includes('*')) return [path.resolve(root, f)];
+    // Only the default pattern ./ads/**/ad_*.yaml is needed in tests.
+    const ads = path.join(root, 'ads');
+    return existsSync(ads)
+      ? readdirSync(ads).flatMap((d) =>
+          existsSync(path.join(ads, d, `ad_${d}.yaml`)) ? [path.join(ads, d, `ad_${d}.yaml`)] : [],
+        )
+      : [];
+  });
+}
+
+if (mode === 'captcha') {
+  log('INFO', 'Logging in...');
+  log('WARNING', '# Captcha present! Please solve the captcha.');
+  log('ERROR', 'CaptchaEncountered');
+  process.exit(1);
+}
+if (mode === 'sleep') {
+  setTimeout(() => process.exit(0), 30_000);
+} else {
+  if (command !== 'version') banner();
+  switch (command) {
+    case 'version':
+      process.stdout.write('2026.11.15\n');
+      break;
+    case 'verify': {
+      const bad = configFile && adFiles().some((f) => readFileSync(f, 'utf8').includes('FAIL_VERIFY'));
+      if (bad) {
+        log('ERROR', 'Invalid ad configuration: title FAIL_VERIFY');
+        process.exit(1);
+      }
+      log('INFO', 'DONE: No configuration errors found.');
+      break;
+    }
+    case 'status':
+      for (const f of adFiles().length ? adFiles() : []) {
+        process.stdout.write(`${path.relative(process.cwd(), f)}\n  title: x\n  id: -\n  status: draft\n\n`);
+      }
+      process.stdout.write('Summary: draft: 1 (1 total)\n');
+      break;
+    case 'list':
+      log('INFO', 'Checking if already logged in...');
+      process.stdout.write(
+        'ID: 3500000001\n  title: Sofa grau\n  status: active\n  expires: 2026-12-31\n\nID: 3500000002\n  title: Kinderfahrrad 20 Zoll\n  status: reserved\n  expires: -\n',
+      );
+      break;
+    case 'publish': {
+      let id = 3600000000;
+      for (const f of adFiles()) {
+        id += 1;
+        appendFileSync(f, `id: ${id}\n`);
+        log('INFO', `Publishing ad '${path.basename(f)}'...`);
+        log('INFO', ` -> SUCCESS: ad published with ID ${id}`);
+      }
+      log('INFO', '############################################');
+      log('INFO', `DONE: (Re-)published ${adFiles().length} ads`);
+      break;
+    }
+    case 'fields':
+      process.stdout.write(
+        `${JSON.stringify([{ name: 'condition_s', label: 'Zustand', options: ['new', 'like_new', 'ok'] }], null, 2)}\n`,
+      );
+      break;
+    default:
+      log('INFO', `DONE: ${command} ok (${opt('ads') ?? 'no selector'})`);
+  }
+}

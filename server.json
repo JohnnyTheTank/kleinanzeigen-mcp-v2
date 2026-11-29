@@ -1,0 +1,55 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.JohnnyTheTank/kleinanzeigen-mcp-v2",
+  "title": "Kleinanzeigen",
+  "description": "Search Kleinanzeigen.de and publish and manage your own ads (MCP 2026-07-28).",
+  "repository": {
+    "url": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2",
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "kleinanzeigen-mcp-v2",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "KLEINANZEIGEN_BOT_USERNAME",
+          "description": "Kleinanzeigen login e-mail (only needed for your own ads)",
+          "isRequired": false
+        },
+        {
+          "name": "KLEINANZEIGEN_BOT_PASSWORD",
+          "description": "Kleinanzeigen password (only needed for your own ads)",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "KLEINANZEIGEN_BOT_PATH",
+          "description": "Path to the kleinanzeigen-bot executable (default: on PATH)",
+          "isRequired": false
+        },
+        {
+          "name": "KLEINANZEIGEN_WORKSPACE",
+          "description": "Folder for config.yaml, ads and the browser profile (default ~/Kleinanzeigen)",
+          "isRequired": false
+        },
+        {
+          "name": "KLEINANZEIGEN_UPLOAD_DIRS",
+          "description": "Comma-separated folders whose images may be used in ads",
+          "isRequired": false
+        },
+        {
+          "name": "KLEINANZEIGEN_READ_ONLY",
+          "description": "Set to true to register only read tools",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

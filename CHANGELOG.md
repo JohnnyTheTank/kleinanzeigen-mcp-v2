@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-11-29
+
+First release.
+
+### Added
+
+- `kleinanzeigen_search` and `kleinanzeigen_get_listing`: search kleinanzeigen.de by keyword, place and radius,
+  price, category, offer/wanted and seller type, and read full listings. Rate limited, with clear errors when
+  Kleinanzeigen's bot protection blocks a request.
+- Own ads through [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot): create, change
+  and check ad files locally; publish, re-post, save as draft, update, reserve, extend, delete and import online
+  ads; list the ads in your account; read the form fields of a category.
+- Confirmation (elicitation, or `confirm: true`) before public and destructive actions.
+- `kleinanzeigen-mcp-v2 login` and `init` commands, and `kleinanzeigen_check_setup`.
+- Resources (ad field guide, local ads) and prompts (`find_deal`, `create_ad`).
+- MCP 2026-07-28 with fallback for 2025-era clients.

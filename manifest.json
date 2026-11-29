@@ -1,0 +1,75 @@
+{
+  "manifest_version": "0.3",
+  "name": "kleinanzeigen-mcp-v2",
+  "display_name": "Kleinanzeigen",
+  "version": "1.0.0",
+  "description": "Search Kleinanzeigen.de and publish and manage your own ads.",
+  "long_description": "Search listings on kleinanzeigen.de by keyword, place, radius, price and category, and read full listings. With kleinanzeigen-bot installed, prepare ads from your photos and publish, update, reserve, extend or delete them in your account. Public and destructive actions ask for confirmation.",
+  "author": {
+    "name": "Jonathan Hornung",
+    "url": "https://github.com/JohnnyTheTank"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2"
+  },
+  "homepage": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2",
+  "support": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/issues",
+  "license": "MIT",
+  "keywords": ["kleinanzeigen", "classifieds", "second-hand", "germany"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "KLEINANZEIGEN_BOT_USERNAME": "${user_config.username}",
+        "KLEINANZEIGEN_BOT_PASSWORD": "${user_config.password}",
+        "KLEINANZEIGEN_BOT_PATH": "${user_config.bot_path}",
+        "KLEINANZEIGEN_UPLOAD_DIRS": "${user_config.upload_dir}",
+        "KLEINANZEIGEN_READ_ONLY": "${user_config.read_only}"
+      }
+    }
+  },
+  "user_config": {
+    "username": {
+      "type": "string",
+      "title": "Kleinanzeigen e-mail",
+      "description": "Only needed to publish and manage your own ads.",
+      "required": false
+    },
+    "password": {
+      "type": "string",
+      "title": "Kleinanzeigen password",
+      "description": "Only needed to publish and manage your own ads.",
+      "sensitive": true,
+      "required": false
+    },
+    "bot_path": {
+      "type": "file",
+      "title": "kleinanzeigen-bot executable",
+      "description": "Leave empty when kleinanzeigen-bot is on PATH.",
+      "required": false
+    },
+    "upload_dir": {
+      "type": "directory",
+      "title": "Photo folder",
+      "description": "Folder whose images may be used in ads.",
+      "required": false
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only mode",
+      "description": "Only search and read; no publishing or changes.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=22.0.0"
+    }
+  }
+}

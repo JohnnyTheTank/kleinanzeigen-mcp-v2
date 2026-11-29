@@ -1,0 +1,122 @@
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { type Config, loadConfig } from '../../src/config.js';
+import { createServer } from '../../src/server.js';
+
+export const FAKE_BOT = fileURLToPath(new URL('./fake-bot.mjs', import.meta.url));
+export const FIXTURES = fileURLToPath(new URL('../fixtures/', import.meta.url));
+
+export const fixture = (name: string) => readFile(path.join(FIXTURES, name), 'utf8');
+
+export interface TestEnv {
+  dir: string;
+  workspace: string;
+  uploads: string;
+  botLog: string;
+  config: Config;
+  calls(): Promise<{ args: string[]; cwd: string; username: string | null; config: string | null }[]>;
+  cleanup(): Promise<void>;
+}
+
+/** A temp workspace, an upload folder and the fake bot. */
+export async function testEnv(overrides: Record<string, string> = {}): Promise<TestEnv> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kmcp-'));
+  const workspace = path.join(dir, 'ws');
+  const uploads = path.join(dir, 'uploads');
+  await mkdir(uploads);
+  const botLog = path.join(dir, 'bot.log');
+  process.env.FAKE_BOT_LOG = botLog;
+  const config = loadConfig({
+    KLEINANZEIGEN_WORKSPACE: workspace,
+    KLEINANZEIGEN_BOT_PATH: FAKE_BOT,
+    KLEINANZEIGEN_UPLOAD_DIRS: uploads,
+    KLEINANZEIGEN_MIN_INTERVAL_MS: '0',
+    LOG_LEVEL: 'silent',
+    ...overrides,
+  });
+  return {
+    dir,
+    workspace,
+    uploads,
+    botLog,
+    config,
+    async calls() {
+      const text = await readFile(botLog, 'utf8').catch(() => '');
+      return text
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
+    },
+    async cleanup() {
+      delete process.env.FAKE_BOT_MODE;
+      await rm(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+/** A fetch that answers kleinanzeigen.de requests from a handler and records the URLs. */
+export function fakeSite(handler: (url: URL) => { status?: number; html: string; finalUrl?: string }) {
+  const urls: string[] = [];
+  const fn: typeof fetch = async (input) => {
+    const url = new URL(String(input instanceof Request ? input.url : input));
+    urls.push(url.href);
+    const r = handler(url);
+    const res = new Response(r.html, { status: r.status ?? 200, headers: { 'content-type': 'text/html' } });
+    Object.defineProperty(res, 'url', { value: r.finalUrl ?? url.href });
+    return res;
+  };
+  return { fetch: fn, urls };
+}
+
+export interface HarnessOptions {
+  config: Config;
+  fetch?: typeof fetch;
+  era?: 'modern' | 'legacy';
+  elicitation?: (params: { message: string }) => {
+    action: 'accept' | 'decline' | 'cancel';
+    content?: unknown;
+  };
+}
+
+/** Connects a real MCP client to the server over an in-memory stdio pipe. */
+export async function connect(opts: HarnessOptions) {
+  const factory = () => createServer({ config: opts.config, ...(opts.fetch ? { fetch: opts.fetch } : {}) });
+  const client = new Client(
+    { name: 'test-client', version: '0.0.0' },
+    {
+      capabilities: opts.elicitation ? { elicitation: { form: {} } } : {},
+      ...(opts.era === 'legacy' ? {} : { versionNegotiation: { mode: { pin: '2026-07-28' } } }),
+    },
+  );
+  if (opts.elicitation) {
+    const answer = opts.elicitation;
+    client.setRequestHandler(
+      'elicitation/create',
+      async (req) => answer(req.params as { message: string }) as never,
+    );
+  }
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  const handle = serveStdio(factory, { transport: serverSide as never });
+  await client.connect(clientSide);
+  return {
+    client,
+    async close() {
+      await client.close();
+      await handle.close();
+    },
+  };
+}
+
+export type Connected = Awaited<ReturnType<typeof connect>>;
+
+export function text(result: { content?: unknown }): string {
+  const content = (result.content ?? []) as { type: string; text?: string }[];
+  return content
+    .filter((c) => c.type === 'text')
+    .map((c) => c.text ?? '')
+    .join('\n');
+}
