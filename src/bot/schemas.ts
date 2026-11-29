@@ -51,7 +51,8 @@ export const AdFields = {
     .min(1)
     .max(200)
     .describe(
-      'Category as an id path like "161/278" or a name like "Elektronik > Notebooks". ' +
+      'The most specific category: an id path like "210/217/herren" or "161/278", or a name like "Elektronik > Notebooks". ' +
+        'Some categories need a last selection (e.g. Fahrräder: damen, herren, kinder, zubehoer, weiteres); the error then lists it. ' +
         'Use kleinanzeigen_get_category_fields to see the extra fields a category needs.',
     ),
   type: AdType.default('OFFER'),

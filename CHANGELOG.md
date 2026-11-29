@@ -24,5 +24,8 @@ First release.
   `fields` are not in the 2026-11-15 `latest` release) fail with a clear hint to install a newer bot, and
   `kleinanzeigen_check_setup` lists them.
 
-Tested against kleinanzeigen-bot `2026+2687db6` (`latest`, 2026-11-15): sign-in, `list`, `verify` and `status`
-with a real account.
+- A clear hint when a category needs one more selection (e.g. `210/217` → `210/217/herren`), naming the allowed
+  sub-paths.
+
+Tested with a real account against kleinanzeigen-bot `2026+2687db6` (`latest`, 2026-11-15: sign-in, `list`,
+`verify`, `status`) and `2026+4669aa2` (`preview`, 2026-11-29: also `fields` and `draft`).

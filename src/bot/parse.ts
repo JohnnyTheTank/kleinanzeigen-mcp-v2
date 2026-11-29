@@ -123,7 +123,14 @@ export function failureHint(output: string): string | undefined {
   if (/Login could not be confirmed|Auth0|password step|Logging in\.\.\.[\s\S]*Error/i.test(o)) {
     return 'Signing in to Kleinanzeigen failed. Check the credentials, or ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal once, then retry.';
   }
-  if (/Form rejected|Category resolution failed/i.test(o)) {
+  const more = o.match(/asks for one more selection under '([^']+)'[^:]*:\s*([^\n]+)/);
+  if (more) {
+    return `The category "${more[1]}" is not specific enough. Use one of these sub-paths: ${(more[2] ?? '')
+      .split(',')
+      .map((v) => `${more[1]}/${v.trim()}`)
+      .join(', ')} (kleinanzeigen_update_ad, then retry).`;
+  }
+  if (/Form rejected|Category resolution failed|CategoryResolutionError/i.test(o)) {
     return 'Kleinanzeigen rejected the ad data. Fix the fields named in the errors (often category or special_attributes; see kleinanzeigen_get_category_fields) and retry.';
   }
   return undefined;

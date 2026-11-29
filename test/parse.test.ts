@@ -201,3 +201,13 @@ describe('parseHelpCommands', () => {
     expect(unsupportedTools(commands).map((u) => u.command)).toEqual(['draft', 'fields']);
   });
 });
+
+describe('failureHint for categories', () => {
+  it('names the sub-paths Kleinanzeigen asks for', () => {
+    const err =
+      "[ERROR] CategoryResolutionError: Kleinanzeigen asks for one more selection under '210/217'. Append one of these values to the category path: damen, herren, kinder, zubehoer, weiteres";
+    expect(failureHint(err)).toBe(
+      'The category "210/217" is not specific enough. Use one of these sub-paths: 210/217/damen, 210/217/herren, 210/217/kinder, 210/217/zubehoer, 210/217/weiteres (kleinanzeigen_update_ad, then retry).',
+    );
+  });
+});

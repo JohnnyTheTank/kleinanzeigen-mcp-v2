@@ -13,9 +13,11 @@ Fields of kleinanzeigen_create_ad (they map 1:1 to kleinanzeigen-bot's ad files)
 
 - title (10-65 characters): brand, model, size, condition. No ALL CAPS, no emojis.
 - description (up to 4000 characters): condition, defects, age, original price, what is included, pickup/shipping.
-- category: id path ("161/278") or name ("Elektronik > Notebooks"). Category ids appear in listing URLs
-  (…/c217 = Fahrräder & Zubehör) and in kleinanzeigen_get_listing → category.
-- special_attributes: category specific fields, e.g. {"condition_s": "like_new"} or {"fahrraeder.type_s": "city"}.
+- category: the most specific id path ("210/217/herren", "161/278") or a name ("Elektronik > Notebooks").
+  Category ids appear in listing URLs (…/c217 = Fahrräder & Zubehör) and in kleinanzeigen_get_listing → category.
+  Some categories need one more selection (Fahrräder: damen, herren, kinder, zubehoer, weiteres); if it is missing,
+  the tools name the allowed sub-paths. kleinanzeigen_get_category_fields with the full path lists required fields.
+- special_attributes: category specific fields, e.g. {"type_s": "city", "condition_s": "like_new"}.
   kleinanzeigen_get_category_fields lists keys and allowed values.
 - price (whole euros) and price_type: FIXED (Festpreis), NEGOTIABLE (VB), GIVE_AWAY (Zu verschenken), NOT_APPLICABLE.
 - shipping_type: PICKUP (Nur Abholung) or SHIPPING. shipping_options: one size group only —

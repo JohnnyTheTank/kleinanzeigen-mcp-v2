@@ -54,10 +54,18 @@ async function loadAds(deps: ToolDeps, names: string[]) {
   return { ads, files };
 }
 
-/** The tool result without the raw bot output. */
-function summaryOnly(r: BotRunSummary & { stdout: string; stderr: string }): BotRunSummary {
-  const { stdout: _o, stderr: _e, ...rest } = r;
-  return rest;
+/**
+ * Exactly the fields of BotRunSummary: the output schemas allow no extra properties, so the raw run
+ * data (exitCode, stdout, stderr) must not leak into structuredContent.
+ */
+function summaryOnly(r: BotRunSummary): BotRunSummary {
+  return {
+    ok: r.ok,
+    exit_code: r.exit_code,
+    ...(r.summary ? { summary: r.summary } : {}),
+    errors: r.errors,
+    log_tail: r.log_tail,
+  };
 }
 
 export function registerOnlineReadTools(deps: ToolDeps) {

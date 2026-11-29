@@ -103,6 +103,8 @@ export async function connect(opts: HarnessOptions) {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const handle = serveStdio(factory, { transport: serverSide as never });
   await client.connect(clientSide);
+  // Like real clients, cache the tool list so every structuredContent is checked against its outputSchema.
+  await client.listTools();
   return {
     client,
     async close() {
