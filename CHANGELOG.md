@@ -4,6 +4,15 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- Der Release-Workflow trägt jede Version nach npm auch in die offizielle MCP-Registry ein. Die Anmeldung läuft über
+  GitHub OIDC, `mcp-publisher` ist auf eine feste Version gepinnt und wird vor dem Start per Sigstore geprüft.
+- Der Workflow bricht ab, wenn die Versionen in `package.json`, `server.json` und `manifest.json` nicht zum Tag passen.
+- `server.json` nennt jetzt auch `KLEINANZEIGEN_BOT_MIN_INTERVAL_MS`.
+
 ## [1.1.1] - 2026-11-30
 
 ### Geändert

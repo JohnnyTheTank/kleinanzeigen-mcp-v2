@@ -1,7 +1,9 @@
-# Publishes to npm when a version tag (v1.2.3) is pushed. Authentication is npm Trusted Publishing
-# (OIDC): npm accepts short-lived credentials from exactly this repository, this workflow file and
-# the "npm" environment, so there is no long-lived token to leak. Provenance is attached
-# automatically: users can check on npmjs.com that the package was built here, not on a laptop.
+# Publishes a version tag (v1.2.3) to npm and then to the official MCP Registry. Both sign in with
+# GitHub OIDC, so there is no long-lived token to leak:
+# - npm Trusted Publishing accepts exactly this repository, this workflow file and the "npm"
+#   environment, and attaches provenance (built here, not on a laptop).
+# - The MCP Registry grants this repository the io.github.JohnnyTheTank/* namespace.
+# Each step skips a version that is already published, so a failed run can simply be re-run.
 name: Release
 on:
   push:
@@ -16,7 +18,11 @@ jobs:
     environment: npm
     permissions:
       contents: read
-      id-token: write # OIDC for npm Trusted Publishing
+      id-token: write # OIDC for npm Trusted Publishing and the MCP Registry
+    env:
+      # Upgrade deliberately: the Sigstore check below is tied to this exact tag.
+      MCP_PUBLISHER_VERSION: v1.8.21
+      REGISTRY: https://registry.modelcontextprotocol.io
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,8 +33,26 @@ jobs:
           registry-url: https://registry.npmjs.org
           # A poisoned dependency cache could read the OIDC token; publishing never uses one.
           package-manager-cache: false
-      - name: Tag matches package.json
-        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - name: Versions match the tag
+        run: |
+          node -e '
+            const v = process.argv[1];
+            const pkg = require("./package.json"), srv = require("./server.json"), man = require("./manifest.json");
+            const found = {
+              "package.json": pkg.version,
+              "server.json": srv.version,
+              "server.json packages[0]": srv.packages[0].version,
+              "manifest.json": man.version,
+            };
+            const bad = Object.entries(found).filter(([, x]) => x !== v);
+            if (bad.length) {
+              console.error(`Tag v${v} does not match: ${bad.map(([k, x]) => `${k} = ${x}`).join(", ")}`);
+              process.exit(1);
+            }
+            if (pkg.mcpName !== srv.name) {
+              console.error(`package.json mcpName (${pkg.mcpName}) differs from server.json name (${srv.name})`);
+              process.exit(1);
+            }' "${GITHUB_REF_NAME#v}"
       - name: npm supports Trusted Publishing (11.5.1 or newer)
         run: |
           node -e '
@@ -49,3 +73,42 @@ jobs:
         run: npm ci
       - if: steps.check.outputs.published != 'true'
         run: npm publish --access public
+
+      # ── Official MCP Registry ────────────────────────────────────────────────────────────────
+      - name: Already in the MCP Registry?
+        id: registry
+        run: |
+          name=$(node -p 'encodeURIComponent(require("./server.json").name)')
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/v0/servers/$name/versions/${GITHUB_REF_NAME#v}")
+          if [ "$status" = 200 ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${GITHUB_REF_NAME} is already in the MCP Registry; nothing to publish."
+          fi
+      - if: steps.registry.outputs.published != 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Download and verify mcp-publisher
+        if: steps.registry.outputs.published != 'true'
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+      - name: Publish to the MCP Registry
+        if: steps.registry.outputs.published != 'true'
+        run: |
+          ./mcp-publisher login github-oidc
+          # The registry checks the npm package (mcpName), which can take a minute to show up after npm publish.
+          for attempt in 1 2 3 4 5; do
+            ./mcp-publisher publish && exit 0
+            echo "::warning::MCP Registry publish attempt $attempt failed; retrying in 30 s."
+            sleep 30
+          done
+          exit 1

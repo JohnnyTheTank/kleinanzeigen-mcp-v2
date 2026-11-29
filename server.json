@@ -53,6 +53,11 @@
           "name": "KLEINANZEIGEN_CONFIRMATION",
           "description": "elicitation (Bestätigungsdialog, Standard) oder tool (confirm: true plus Tool-Freigabe des Clients)",
           "isRequired": false
+        },
+        {
+          "name": "KLEINANZEIGEN_BOT_MIN_INTERVAL_MS",
+          "description": "Mindestpause zwischen zwei Bot-Läufen, die sich im Konto anmelden, in ms (Standard 5000)",
+          "isRequired": false
         }
       ]
     }
