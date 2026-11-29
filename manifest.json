@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "kleinanzeigen-mcp-v2",
   "display_name": "Kleinanzeigen",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Kleinanzeigen.de durchsuchen und eigene Anzeigen veröffentlichen und verwalten.",
   "long_description": "Durchsucht Anzeigen auf kleinanzeigen.de nach Stichwort, Ort, Umkreis, Preis und Kategorie und liest vollständige Anzeigen. Mit installiertem kleinanzeigen-bot bereitest du Anzeigen aus deinen Fotos vor und kannst sie in deinem Konto veröffentlichen, aktualisieren, reservieren, verlängern oder löschen. Öffentliche und zerstörende Aktionen fragen vorher nach.",
   "author": {

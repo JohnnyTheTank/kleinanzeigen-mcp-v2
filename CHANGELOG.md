@@ -4,6 +4,17 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.1] - 2026-11-30
+
+### Geändert
+
+- Releases entstehen jetzt in GitHub Actions über npm Trusted Publishing (OIDC): kein npm-Token mehr, und jede
+  Version trägt einen Provenance-Nachweis, dass sie aus diesem Repository gebaut wurde. Veröffentlichen darf nur
+  `release.yml` in der GitHub-Umgebung `npm`, und die nimmt nur Versions-Tags (`v*.*.*`) an.
+- `actions/checkout` 7.0.1 und `actions/setup-node` 7.1.0, beide per Commit-SHA gepinnt. Der Publish-Job nutzt keinen
+  Abhängigkeits-Cache.
+- Am Server selbst hat sich nichts geändert.
+
 ## [1.1.0] - 2026-11-30
 
 Sicherheits-Release nach einem Audit aus Sicht der Nutzer:innen.
