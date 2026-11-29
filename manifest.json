@@ -16,20 +16,13 @@
   "homepage": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2",
   "support": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/issues",
   "license": "MIT",
-  "keywords": [
-    "kleinanzeigen",
-    "classifieds",
-    "second-hand",
-    "germany"
-  ],
+  "keywords": ["kleinanzeigen", "classifieds", "second-hand", "germany"],
   "server": {
     "type": "node",
     "entry_point": "dist/index.js",
     "mcp_config": {
       "command": "node",
-      "args": [
-        "${__dirname}/dist/index.js"
-      ],
+      "args": ["${__dirname}/dist/index.js"],
       "env": {
         "KLEINANZEIGEN_BOT_USERNAME": "${user_config.username}",
         "KLEINANZEIGEN_BOT_PASSWORD": "${user_config.password}",
@@ -82,11 +75,7 @@
     }
   },
   "compatibility": {
-    "platforms": [
-      "darwin",
-      "win32",
-      "linux"
-    ],
+    "platforms": ["darwin", "win32", "linux"],
     "runtimes": {
       "node": ">=22.0.0"
     }
