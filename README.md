@@ -113,6 +113,13 @@ chmod 755 ~/.local/bin/kleinanzeigen-bot
 
 Check the asset names on the release page; they follow `kleinanzeigen-bot-<os>-<arch>`.
 
+> [!IMPORTANT]
+> The `latest` release of 2026-11-15 has no `draft` and `fields` commands, so `kleinanzeigen_save_drafts` and
+> `kleinanzeigen_get_category_fields` need the
+> [`preview` release](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases/tag/preview) (same asset
+> names, replace `latest` with `preview` in the URL). All other tools work with `latest`.
+> `kleinanzeigen_check_setup` lists the tools your installed bot cannot run.
+
 ### 3. Sign in once
 
 Kleinanzeigen asks for an SMS or e-mail code, and sometimes a CAPTCHA, the first time a browser signs in. Do
@@ -270,6 +277,8 @@ kleinanzeigen-bot.
   `npx -y kleinanzeigen-mcp-v2 login` in a terminal.
 - **Output parsing:** results of bot runs are read from the bot's console output. The server always returns the
   bot's `DONE:` line, warnings and the end of its log, so nothing is lost if a message format changes.
+- **Bot versions differ:** the server reads `kleinanzeigen-bot help` once and answers tools whose command the
+  installed bot lacks with a clear "needs a newer kleinanzeigen-bot" error instead of running it.
 - **Online actions by id** (`delete`, `reserve`, `extend`) are carried out by the bot, which matches ids against
   your account; ads created elsewhere can be imported first with `kleinanzeigen_import_online_ads`.
 

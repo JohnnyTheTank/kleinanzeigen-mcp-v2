@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
+import { botCommands, UPDATE_HINT, unsupportedTools } from '../bot/capabilities.js';
 import { lines } from '../bot/parse.js';
 import { BotNotFoundError, INSTALL_HINT, runBotRaw } from '../bot/runner.js';
 import { ensureWorkspace, listLocalAds } from '../bot/workspace.js';
@@ -21,6 +22,10 @@ export function registerAccountTools({ server, config }: ToolDeps) {
           path: z.string(),
           version: z.string().optional(),
           hint: z.string().optional(),
+          unsupported: z
+            .array(z.object({ command: z.string(), tools: z.array(z.string()) }))
+            .optional()
+            .describe('Bot commands missing in the installed version, and the tools that therefore fail.'),
         }),
         workspace: z.object({
           dir: z.string(),
@@ -39,7 +44,13 @@ export function registerAccountTools({ server, config }: ToolDeps) {
     },
     guard('kleinanzeigen_check_setup', async (_a, ctx) => {
       const ws = await ensureWorkspace(config);
-      let bot: { found: boolean; path: string; version?: string; hint?: string } = {
+      let bot: {
+        found: boolean;
+        path: string;
+        version?: string;
+        hint?: string;
+        unsupported?: { command: string; tools: string[] }[];
+      } = {
         found: false,
         path: config.botPath,
       };
@@ -52,6 +63,9 @@ export function registerAccountTools({ server, config }: ToolDeps) {
         });
         const version = lines(r.stdout).at(-1);
         bot = { found: r.exitCode === 0, path: config.botPath, ...(version ? { version } : {}) };
+        const commands = bot.found ? await botCommands(config) : undefined;
+        const missing = commands ? unsupportedTools(commands) : [];
+        if (missing.length) bot = { ...bot, unsupported: missing, hint: UPDATE_HINT };
       } catch (err) {
         if (!(err instanceof BotNotFoundError)) throw err;
         bot = { found: false, path: config.botPath, hint: INSTALL_HINT };
@@ -66,6 +80,10 @@ export function registerAccountTools({ server, config }: ToolDeps) {
       };
       const next: string[] = [];
       if (!bot.found) next.push(INSTALL_HINT);
+      if (bot.unsupported?.length) {
+        const tools = bot.unsupported.flatMap((u) => u.tools).join(', ');
+        next.push(`These tools need a newer kleinanzeigen-bot: ${tools}. ${UPDATE_HINT}`);
+      }
       if (!credentials.username_set || !credentials.password_set) {
         next.push(
           'Set KLEINANZEIGEN_BOT_USERNAME and KLEINANZEIGEN_BOT_PASSWORD in the MCP server configuration (the user does this; never ask for the password in chat).',

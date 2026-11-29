@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseHelpCommands, unsupportedTools } from '../src/bot/capabilities.js';
 import {
   failureHint,
   parseListOutput,
@@ -170,5 +171,33 @@ describe('isBotWall', () => {
     expect(isBotWall(429, '')).toBe(true);
     expect(isBotWall(403, '<title>Access Denied</title>')).toBe(true);
     expect(isBotWall(200, '<title>Fahrrad kleinanzeigen.de</title>')).toBe(false);
+  });
+});
+
+describe('parseHelpCommands', () => {
+  it('reads the commands of the 2026-11-15 release', async () => {
+    const commands = parseHelpCommands(await fixture('bot-help-2026-11-15.txt'));
+    expect([...commands].sort()).toEqual(
+      [
+        'activate',
+        'create-config',
+        'delete',
+        'diagnose',
+        'download',
+        'extend',
+        'help',
+        'list',
+        'login',
+        'publish',
+        'reserve',
+        'status',
+        'update',
+        'update-check',
+        'update-content-hash',
+        'verify',
+        'version',
+      ].sort(),
+    );
+    expect(unsupportedTools(commands).map((u) => u.command)).toEqual(['draft', 'fields']);
   });
 });

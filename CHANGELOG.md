@@ -20,3 +20,9 @@ First release.
 - `kleinanzeigen-mcp-v2 login` and `init` commands, and `kleinanzeigen_check_setup`.
 - Resources (ad field guide, local ads) and prompts (`find_deal`, `create_ad`).
 - MCP 2026-07-28 with fallback for 2025-era clients.
+- Detection of the commands the installed kleinanzeigen-bot offers: tools whose command is missing (`draft` and
+  `fields` are not in the 2026-11-15 `latest` release) fail with a clear hint to install a newer bot, and
+  `kleinanzeigen_check_setup` lists them.
+
+Tested against kleinanzeigen-bot `2026+2687db6` (`latest`, 2026-11-15): sign-in, `list`, `verify` and `status`
+with a real account.

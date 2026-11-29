@@ -389,3 +389,44 @@ describe('resources', () => {
     );
   });
 });
+
+describe('older kleinanzeigen-bot releases', () => {
+  it('explains which tools need a newer bot instead of failing with "Unknown command"', async () => {
+    process.env.FAKE_BOT_OLD = '1';
+    h = await connect({ config: env.config });
+    await h.client.callTool({ name: 'kleinanzeigen_create_ad', arguments: { ...AD, name: 'rad' } });
+
+    const draft = await h.client.callTool({ name: 'kleinanzeigen_save_drafts', arguments: { ads: ['rad'] } });
+    expect(draft.isError).toBe(true);
+    expect(text(draft)).toMatch(/has no "draft" command/);
+    expect(text(draft)).toMatch(/releases\/tag\/preview/);
+
+    const fields = await h.client.callTool({
+      name: 'kleinanzeigen_get_category_fields',
+      arguments: { category: '161/278' },
+    });
+    expect(text(fields)).toMatch(/has no "fields" command/);
+    const calls = await env.calls();
+    expect(calls.some((c) => c.args[0] === 'draft' || c.args[0] === 'fields')).toBe(false);
+    expect(calls.filter((c) => c.args[0] === 'help')).toHaveLength(1);
+
+    const setup = await h.client.callTool({ name: 'kleinanzeigen_check_setup', arguments: {} });
+    expect(setup.structuredContent).toMatchObject({
+      bot: {
+        found: true,
+        unsupported: [
+          { command: 'draft', tools: ['kleinanzeigen_save_drafts'] },
+          { command: 'fields', tools: ['kleinanzeigen_get_category_fields'] },
+        ],
+      },
+    });
+    expect(JSON.stringify(setup.structuredContent)).toMatch(/need a newer kleinanzeigen-bot/);
+  });
+
+  it('still runs the commands the bot has', async () => {
+    process.env.FAKE_BOT_OLD = '1';
+    h = await connect({ config: env.config });
+    const res = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    expect(res.isError, text(res)).toBeFalsy();
+  });
+});

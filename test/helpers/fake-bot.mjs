@@ -43,6 +43,34 @@ function adFiles() {
   });
 }
 
+// FAKE_BOT_OLD=1 mimics the "latest" release of 2026-11-15, which has no draft and fields commands.
+const COMMANDS = [
+  'publish',
+  'draft',
+  'verify',
+  'delete',
+  'update',
+  'extend',
+  'reserve',
+  'activate',
+  'login',
+  'download',
+  'status',
+  'list',
+  'fields',
+].filter((c) => !(process.env.FAKE_BOT_OLD && (c === 'draft' || c === 'fields')));
+if (command === 'help') {
+  banner();
+  process.stdout.write(
+    `Usage: kleinanzeigen-bot COMMAND [OPTIONS]\n\nCommands:\n${COMMANDS.map((c) => `  ${c.padEnd(8)} - does ${c}`).join('\n')}\n  --\n  help     - displays this help (default command)\n  version  - displays the application version\n\nOptions:\n  --ads=all|due|new (publish) - which ads\n`,
+  );
+  process.exit(0);
+}
+if (command !== 'version' && !COMMANDS.includes(command)) {
+  log('ERROR', `Unknown command: ${command}`);
+  process.exit(2);
+}
+
 if (mode === 'captcha') {
   log('INFO', 'Logging in...');
   log('WARNING', '# Captcha present! Please solve the captcha.');

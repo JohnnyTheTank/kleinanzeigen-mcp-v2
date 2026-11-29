@@ -2,9 +2,10 @@ import { spawn } from 'node:child_process';
 import type { Config } from '../config.js';
 import { logger } from '../logger.js';
 import { UserFacingError } from '../util/errors.js';
+import { requireCommand } from './capabilities.js';
 import { failureHint, lines, stripAnsi, summarize } from './parse.js';
 import type { BotRunSummary } from './schemas.js';
-import { writeRunConfig } from './workspace.js';
+import { ensureWorkspace, writeRunConfig } from './workspace.js';
 
 const MAX_OUTPUT = 2 * 1024 * 1024;
 const KILL_GRACE_MS = 5_000;
@@ -66,6 +67,8 @@ export function runBotRaw(config: Config, opts: BotRunOptions): Promise<BotRawRe
   return serialize(config.workspace, async () => {
     opts.signal?.throwIfAborted();
     const args = [opts.command];
+    // The workspace is the bot's working directory, also for runs without a config.
+    await ensureWorkspace(config);
     if (!opts.noConfig) {
       const runConfig = await writeRunConfig(config, {
         headless: config.headless,
@@ -161,6 +164,7 @@ function spawnBot(config: Config, args: string[], opts: BotRunOptions): Promise<
 
 /** Runs the bot and throws a BotFailedError (with a hint) unless it exits 0. */
 export async function runBot(config: Config, opts: BotRunOptions): Promise<BotRunSummary & BotRawResult> {
+  await requireCommand(config, opts.command);
   const raw = await runBotRaw(config, opts);
   const result = summarize(raw.exitCode, raw.stderr);
   if (raw.exitCode !== 0) {

@@ -53,6 +53,7 @@ export async function testEnv(overrides: Record<string, string> = {}): Promise<T
     },
     async cleanup() {
       delete process.env.FAKE_BOT_MODE;
+      delete process.env.FAKE_BOT_OLD;
       await rm(dir, { recursive: true, force: true });
     },
   };
