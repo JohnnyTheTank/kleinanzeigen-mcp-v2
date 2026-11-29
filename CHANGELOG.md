@@ -23,7 +23,8 @@ First release.
 - Detection of the commands the installed kleinanzeigen-bot offers: tools whose command is missing (`draft` and
   `fields` are not in the 2026-11-15 `latest` release) fail with a clear hint to install a newer bot, and
   `kleinanzeigen_check_setup` lists them.
-
+- `KLEINANZEIGEN_CONFIRMATION=tool` for clients that decline the confirmation dialog automatically: no dialog,
+  `confirm: true` plus the client's tool approval. A declined dialog now says so and points to the setting.
 - A clear hint when a category needs one more selection (e.g. `210/217` → `210/217/herren`), naming the allowed
   sub-paths.
 

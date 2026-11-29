@@ -48,6 +48,11 @@
           "name": "KLEINANZEIGEN_READ_ONLY",
           "description": "Set to true to register only read tools",
           "isRequired": false
+        },
+        {
+          "name": "KLEINANZEIGEN_CONFIRMATION",
+          "description": "elicitation (confirmation dialog, default) or tool (confirm: true plus client tool approval)",
+          "isRequired": false
         }
       ]
     }

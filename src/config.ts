@@ -30,6 +30,16 @@ const EnvSchema = z.object({
   KLEINANZEIGEN_BOT_PATH: optionalString,
   KLEINANZEIGEN_READ_ONLY: booleanish(false),
   KLEINANZEIGEN_HEADLESS: booleanish(true),
+  /**
+   * How public and destructive actions are confirmed. "elicitation": a dialog from the server
+   * (when the client supports it). "tool": no dialog; the model must pass confirm: true after the
+   * user approved, and the client's own tool approval is the checkpoint. For clients that answer
+   * the dialog with an automatic decline.
+   */
+  KLEINANZEIGEN_CONFIRMATION: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.enum(['elicitation', 'tool']).default('elicitation'),
+  ),
   KLEINANZEIGEN_UPLOAD_DIRS: csv,
   KLEINANZEIGEN_BOT_TIMEOUT_MS: z.coerce
     .number()
@@ -52,6 +62,7 @@ export interface Config {
   botPath: string;
   readOnly: boolean;
   headless: boolean;
+  confirmation: 'elicitation' | 'tool';
   /** Folders whose images create_ad / update_ad may copy into the workspace. */
   uploadDirs: string[];
   botTimeoutMs: number;
@@ -82,6 +93,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     botPath: botPath.includes(path.sep) ? path.resolve(botPath) : botPath,
     readOnly: e.KLEINANZEIGEN_READ_ONLY,
     headless: e.KLEINANZEIGEN_HEADLESS,
+    confirmation: e.KLEINANZEIGEN_CONFIRMATION,
     uploadDirs: e.KLEINANZEIGEN_UPLOAD_DIRS.map((d) => path.resolve(expandHome(d))),
     botTimeoutMs: e.KLEINANZEIGEN_BOT_TIMEOUT_MS,
     http: {

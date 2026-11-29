@@ -149,6 +149,11 @@ Publishing, updating and deleting online ads, and deleting local ad files, alway
 - If your client supports elicitation, it shows a confirmation dialog.
 - Otherwise the tool refuses until the model passes `confirm: true`, which it should do only after you approve.
 
+Some clients advertise confirmation dialogs but answer them with an automatic "decline", so the action never
+runs. If a publish fails with "The confirmation dialog was declined" although you saw no dialog, set
+`KLEINANZEIGEN_CONFIRMATION=tool`. The server then shows no dialog and requires `confirm: true`; your client's
+own tool approval (for example Claude Code's permission prompt for `kleinanzeigen_publish_ads`) is the checkpoint.
+
 Drafts (`kleinanzeigen_save_drafts`) are private, so you can review an ad in your account before it goes live.
 
 ### Search politely
@@ -211,6 +216,7 @@ With `KLEINANZEIGEN_READ_ONLY=true` only the read tools are registered.
 | `KLEINANZEIGEN_UPLOAD_DIRS` | – | Comma-separated folders whose images may be used in ads |
 | `KLEINANZEIGEN_READ_ONLY` | `false` | Register only read tools |
 | `KLEINANZEIGEN_HEADLESS` | `true` | `false` shows the bot's browser window |
+| `KLEINANZEIGEN_CONFIRMATION` | `elicitation` | `tool` skips the server's confirmation dialog and requires `confirm: true` |
 | `KLEINANZEIGEN_BOT_TIMEOUT_MS` | `600000` | Limit for one bot run |
 | `KLEINANZEIGEN_TIMEOUT_MS` | `20000` | Limit for one kleinanzeigen.de page request |
 | `KLEINANZEIGEN_MIN_INTERVAL_MS` | `1000` | Minimum pause between page requests |

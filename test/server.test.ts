@@ -430,3 +430,45 @@ describe('older kleinanzeigen-bot releases', () => {
     expect(res.isError, text(res)).toBeFalsy();
   });
 });
+
+describe('KLEINANZEIGEN_CONFIRMATION=tool', () => {
+  it('skips the dialog and requires confirm: true, even when the client supports elicitation', async () => {
+    await env.cleanup();
+    env = await testEnv({ KLEINANZEIGEN_CONFIRMATION: 'tool' });
+    const dialogs: string[] = [];
+    h = await connect({
+      config: env.config,
+      elicitation: ({ message }) => {
+        dialogs.push(message);
+        return { action: 'decline' };
+      },
+    });
+    await h.client.callTool({ name: 'kleinanzeigen_create_ad', arguments: { ...AD, name: 'rad' } });
+
+    const first = await h.client.callTool({ name: 'kleinanzeigen_publish_ads', arguments: { ads: ['rad'] } });
+    expect(first.isError).toBe(true);
+    expect(text(first)).toMatch(/confirm: true/);
+    expect((await env.calls()).some((c) => c.args[0] === 'publish')).toBe(false);
+
+    const second = await h.client.callTool({
+      name: 'kleinanzeigen_publish_ads',
+      arguments: { ads: ['rad'], confirm: true },
+    });
+    expect(second.isError, text(second)).toBeFalsy();
+    expect(second.structuredContent).toMatchObject({ ads: [{ name: 'rad', id: 3600000001 }] });
+    expect(dialogs).toEqual([]);
+  });
+
+  it('explains an automatically declined dialog in elicitation mode', async () => {
+    h = await connect({ config: env.config, elicitation: () => ({ action: 'decline' }) });
+    await h.client.callTool({ name: 'kleinanzeigen_create_ad', arguments: { ...AD, name: 'rad' } });
+    const res = await h.client.callTool({ name: 'kleinanzeigen_publish_ads', arguments: { ads: ['rad'] } });
+    expect(text(res)).toMatch(/KLEINANZEIGEN_CONFIRMATION=tool/);
+  });
+
+  it('rejects unknown values', async () => {
+    await expect(testEnv({ KLEINANZEIGEN_CONFIRMATION: 'none' })).rejects.toThrow(
+      /KLEINANZEIGEN_CONFIRMATION/,
+    );
+  });
+});

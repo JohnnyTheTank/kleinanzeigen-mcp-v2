@@ -112,8 +112,8 @@ export type Confirmation =
  * - Clients with elicitation get an `input_required` result (2026-07-28 multi-round-trip; on
  *   2025-era connections the SDK shim turns it into an `elicitation/create` request). The model
  *   cannot bypass this by passing `confirm: true`.
- * - Other clients must pass `confirm: true`; their own tool-approval UI (driven by
- *   `destructiveHint`) is the human checkpoint.
+ * - Other clients, and all clients with KLEINANZEIGEN_CONFIRMATION=tool, must pass `confirm: true`;
+ *   their own tool-approval UI (driven by `destructiveHint`) is the human checkpoint.
  */
 export function requireConfirmation(
   deps: ToolDeps,
@@ -121,10 +121,17 @@ export function requireConfirmation(
   message: string,
   confirmArg: boolean | undefined,
 ): Confirmation {
-  if (clientSupportsElicitation(deps.server, ctx)) {
+  if (deps.config.confirmation === 'elicitation' && clientSupportsElicitation(deps.server, ctx)) {
     const answer = inputResponse(ctx.mcpReq.inputResponses, 'confirm');
     if (answer.kind === 'elicit' && answer.action !== 'accept') {
-      return { proceed: false, result: fail('The user declined the action. Nothing was changed.') };
+      return {
+        proceed: false,
+        result: fail(
+          'The confirmation dialog was declined. Nothing was changed. If the user says no dialog appeared, ' +
+            'their client declines it automatically: they can set KLEINANZEIGEN_CONFIRMATION=tool in the MCP server ' +
+            'configuration and restart the server. Do not retry this action without asking the user.',
+        ),
+      };
     }
     const accepted = acceptedContent(ctx.mcpReq.inputResponses, 'confirm', ConfirmSchema);
     if (accepted?.confirm === true) return { proceed: true };
