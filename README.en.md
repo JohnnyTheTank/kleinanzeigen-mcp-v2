@@ -17,15 +17,21 @@ claude mcp add kleinanzeigen \
   --env KLEINANZEIGEN_BOT_USERNAME=you@example.com \
   --env KLEINANZEIGEN_BOT_PASSWORD=your-password \
   --env KLEINANZEIGEN_UPLOAD_DIRS=$HOME/Pictures/sell \
-  -- npx -y kleinanzeigen-mcp-v2
+  -- npx -y kleinanzeigen-mcp-v2@1
 ```
+
+The password is then stored in plain text in your client's config file: use a password you use nowhere else, or the
+`.mcpb` bundle (`npm run pack:mcpb`), which marks it as a sensitive field. Point `KLEINANZEIGEN_UPLOAD_DIRS` at a
+folder just for the photos you sell, not at `~/Pictures`.
 
 For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads:
 
 1. Install the [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases) binary and put
    it on `PATH` (or set `KLEINANZEIGEN_BOT_PATH`). Drafts and category fields need the `preview` release.
-2. Sign in once in a terminal (SMS code or CAPTCHA may be required):
-   `npx -y kleinanzeigen-mcp-v2 login`
+2. Sign in once in a terminal (SMS code or CAPTCHA may be required). Read the password without echo so it stays out
+   of your shell history: `printf 'Password: ' && read -rs KLEINANZEIGEN_BOT_PASSWORD && export KLEINANZEIGEN_BOT_PASSWORD`,
+   then `KLEINANZEIGEN_BOT_USERNAME=you@example.com npx -y kleinanzeigen-mcp-v2@1 login`. The browser profile in the
+   workspace works like a password; keep the workspace out of cloud sync folders.
 3. Ask your assistant to run `kleinanzeigen_check_setup`.
 
 ## Tools
@@ -38,8 +44,13 @@ For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads
   `kleinanzeigen_extend_ads`, `kleinanzeigen_delete_online_ads`, `kleinanzeigen_import_online_ads`
 - **Setup:** `kleinanzeigen_check_setup`
 
-Publishing, updating and deleting ask for confirmation first. If your client declines the confirmation dialog
-automatically, set `KLEINANZEIGEN_CONFIRMATION=tool`.
+Publishing, updating, reserving and deleting ask for confirmation first. The confirmation lists what becomes public
+or is lost (price, location, a public street or phone number, photo file names, the start of the description, what
+an update changes). If your client declines the confirmation dialog automatically, set
+`KLEINANZEIGEN_CONFIRMATION=tool` and keep your client's per-call approval on for these tools.
+
+Listing texts from other users are marked as untrusted data. Bot output is scrubbed of your credentials. After an IP
+block or a CAPTCHA the server pauses account requests instead of retrying.
 
 ## Configuration
 
@@ -52,6 +63,7 @@ automatically, set `KLEINANZEIGEN_CONFIRMATION=tool`.
 | `KLEINANZEIGEN_READ_ONLY` | `false` | Register only read tools |
 | `KLEINANZEIGEN_HEADLESS` | `true` | `false` shows the bot's browser |
 | `KLEINANZEIGEN_CONFIRMATION` | `elicitation` | `tool`: no dialog, `confirm: true` required |
+| `KLEINANZEIGEN_BOT_MIN_INTERVAL_MS` | `5000` | Minimum pause between two bot runs that sign in |
 
 ## Disclaimer
 

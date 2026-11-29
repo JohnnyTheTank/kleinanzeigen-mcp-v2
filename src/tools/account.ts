@@ -1,11 +1,73 @@
 import { stat } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { botCommands, UPDATE_HINT, unsupportedTools } from '../bot/capabilities.js';
 import { lines } from '../bot/parse.js';
 import { BotNotFoundError, INSTALL_HINT, runBotRaw } from '../bot/runner.js';
-import { ensureWorkspace, listLocalAds } from '../bot/workspace.js';
+import { BROWSER_PROFILE_DIR, ensureWorkspace, listLocalAds } from '../bot/workspace.js';
+import type { Config } from '../config.js';
 import { guard, LOCAL_READ, ok, type ToolDeps } from './common.js';
+
+/** Folders of cloud sync clients: a workspace there would sync the signed-in browser session. */
+const CLOUD_SYNC =
+  /[/\\](Library[/\\]Mobile Documents|Library[/\\]CloudStorage|iCloud ?Drive|Dropbox|OneDrive[^/\\]*|Google ?Drive|Nextcloud|ownCloud)([/\\]|$)/i;
+
+/** Whole personal folders that should not be upload folders: every photo in them could end up in a public ad. */
+const PERSONAL = [
+  'Pictures',
+  'Bilder',
+  'Photos',
+  'Desktop',
+  'Schreibtisch',
+  'Documents',
+  'Dokumente',
+  'Downloads',
+];
+
+/** Settings that put the user's account, session or private files at risk. */
+export async function securityWarnings(config: Config): Promise<string[]> {
+  const warnings: string[] = [];
+  const home = os.homedir();
+  if (CLOUD_SYNC.test(config.workspace)) {
+    warnings.push(
+      `The workspace ${config.workspace} is inside a cloud sync folder. Its ${BROWSER_PROFILE_DIR} folder holds the signed-in Kleinanzeigen session, ` +
+        'which works like a password: move the workspace out (KLEINANZEIGEN_WORKSPACE) and sign in again.',
+    );
+  }
+  if (process.platform !== 'win32') {
+    const mode = await stat(config.workspace).then(
+      (s) => s.mode & 0o777,
+      () => undefined,
+    );
+    if (mode !== undefined && (mode & 0o077) !== 0) {
+      warnings.push(
+        `Other users of this computer can read the workspace ${config.workspace} (mode ${mode.toString(8)}), including the signed-in session. ` +
+          `Run: chmod 700 "${config.workspace}"`,
+      );
+    }
+  }
+  for (const dir of config.uploadDirs) {
+    const broad =
+      dir === path.parse(dir).root ||
+      dir === home ||
+      (path.dirname(dir) === home &&
+        PERSONAL.some((p) => p.toLowerCase() === path.basename(dir).toLowerCase()));
+    if (broad) {
+      warnings.push(
+        `The upload folder ${dir} is a whole personal folder: every image in it could end up in a public ad. ` +
+          'Better use a folder only for the photos you sell, e.g. ~/Pictures/Verkaufen.',
+      );
+    }
+  }
+  if (config.confirmation === 'tool') {
+    warnings.push(
+      'KLEINANZEIGEN_CONFIRMATION=tool: public actions are only guarded by your client asking before each tool call. ' +
+        'Keep that approval on for the publish, update, reserve and delete tools; do not set them to "always allow".',
+    );
+  }
+  return warnings;
+}
 
 export function registerAccountTools({ server, config }: ToolDeps) {
   server.registerTool(
@@ -13,7 +75,8 @@ export function registerAccountTools({ server, config }: ToolDeps) {
     {
       title: 'Check the setup',
       description:
-        'Checks what publishing needs: kleinanzeigen-bot installed, workspace and config.yaml, credentials set, browser session present. ' +
+        'Checks what publishing needs: kleinanzeigen-bot installed, workspace and config.yaml, credentials set, browser session present, ' +
+        'and warns about risky settings (show the user every warning). ' +
         'Does not contact Kleinanzeigen. Call it first when a publishing tool fails.',
       inputSchema: z.object({}),
       outputSchema: z.object({
@@ -38,6 +101,10 @@ export function registerAccountTools({ server, config }: ToolDeps) {
         upload_dirs: z.array(z.string()),
         headless: z.boolean(),
         read_only: z.boolean(),
+        confirmation: z.enum(['elicitation', 'tool']),
+        warnings: z
+          .array(z.string())
+          .describe('Settings that put the account, the session or private files at risk.'),
         next_steps: z.array(z.string()),
       }),
       annotations: LOCAL_READ,
@@ -70,7 +137,7 @@ export function registerAccountTools({ server, config }: ToolDeps) {
         if (!(err instanceof BotNotFoundError)) throw err;
         bot = { found: false, path: config.botPath, hint: INSTALL_HINT };
       }
-      const session = await stat(path.join(ws.dir, '.browser-profile')).then(
+      const session = await stat(path.join(ws.dir, BROWSER_PROFILE_DIR)).then(
         (s) => s.isDirectory(),
         () => false,
       );
@@ -109,6 +176,8 @@ export function registerAccountTools({ server, config }: ToolDeps) {
         upload_dirs: config.uploadDirs,
         headless: config.headless,
         read_only: config.readOnly,
+        confirmation: config.confirmation,
+        warnings: await securityWarnings(config),
         next_steps: next,
       });
     }),

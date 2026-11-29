@@ -77,6 +77,20 @@ if (mode === 'captcha') {
   log('ERROR', 'CaptchaEncountered');
   process.exit(1);
 }
+if (mode === 'ipblock') {
+  log('INFO', 'Logging in...');
+  log('ERROR', 'TimeoutError: inconclusive: IP_RANGE_BLOCKED');
+  process.exit(1);
+}
+if (mode === 'leak') {
+  // Some bot versions print the account in their log; the server must scrub it.
+  log('INFO', `Logging in as ${process.env.KLEINANZEIGEN_BOT_USERNAME}...`);
+  log(
+    'ERROR',
+    `Login failed for ${process.env.KLEINANZEIGEN_BOT_USERNAME} with ${process.env.KLEINANZEIGEN_BOT_PASSWORD}`,
+  );
+  process.exit(1);
+}
 if (mode === 'sleep') {
   setTimeout(() => process.exit(0), 30_000);
 } else {

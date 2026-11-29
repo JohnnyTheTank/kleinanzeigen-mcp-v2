@@ -1,14 +1,17 @@
+import path from 'node:path';
 import { z } from 'zod';
 import { parseListOutput, publishedIds } from '../bot/parse.js';
 import { runBot } from '../bot/runner.js';
 import { BotRunSummary, type LocalAd, OnlineAd, Slug } from '../bot/schemas.js';
-import { findAdFile, listLocalAds, readLocalAd } from '../bot/workspace.js';
+import { findAdFile, listLocalAds, publishSettings, readAdYaml, readLocalAd } from '../bot/workspace.js';
+import type { ListingDetail } from '../search/schemas.js';
 import {
   ConfirmInput,
   DESTRUCTIVE,
   fail,
   guard,
   ok,
+  PUBLIC_WRITE,
   progressReporter,
   READ_ONLY,
   requireConfirmation,
@@ -17,6 +20,7 @@ import {
   WRITE,
   WRITE_IDEMPOTENT,
 } from './common.js';
+import { fetchListing } from './search.js';
 
 const AdNames = z
   .array(Slug)
@@ -42,16 +46,115 @@ const RunResult = BotRunSummary.extend({
     .optional(),
 });
 
-function describeAd(ad: LocalAd): string {
-  const price =
-    ad.price_type === 'GIVE_AWAY' ? 'zu verschenken' : ad.price !== null ? `${ad.price} €` : 'no price';
-  return `"${ad.title}" (${price}${ad.price_type === 'NEGOTIABLE' ? ' VB' : ''}, ${ad.images.length} images)`;
+function priceText(ad: { price: number | null; price_type?: string | undefined }): string {
+  if (ad.price_type === 'GIVE_AWAY') return 'zu verschenken';
+  if (ad.price === null) return 'no price';
+  return `${ad.price} €${ad.price_type === 'NEGOTIABLE' ? ' VB' : ''}`;
+}
+
+const squash = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const str = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
+const record = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+function excerpt(text: string | undefined, max = 300): string {
+  const t = squash(text);
+  if (!t) return '(empty)';
+  return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
+}
+
+interface PreparedAd {
+  ad: LocalAd;
+  yaml: Record<string, unknown>;
+}
+
+type Settings = Awaited<ReturnType<typeof publishSettings>>;
+
+/**
+ * What becomes public with an ad: price, shipping, where it is shown (and any street or phone
+ * number), which photo files, and the start of the text. The user decides on this text.
+ */
+function adBlock({ ad, yaml }: PreparedAd, settings: Settings): string[] {
+  const out = [`"${ad.title}" – ${priceText(ad)}`];
+  const options = Array.isArray(yaml.shipping_options)
+    ? yaml.shipping_options.filter((o) => typeof o === 'string')
+    : [];
+  if (ad.shipping_type === 'SHIPPING') {
+    out.push(
+      `Shipping: ${options.length ? options.join(', ') : 'yes'}${yaml.sell_directly === true ? ', "Direkt kaufen" on' : ''}`,
+    );
+  } else if (ad.shipping_type === 'PICKUP') {
+    out.push('Pickup only');
+  }
+  const contact = { ...settings.contact, ...record(yaml.contact) };
+  const place = [str(contact.zipcode), str(contact.location)].filter(Boolean).join(' ');
+  out.push(
+    `Location: ${place || 'not set (the bot will use your account default or fail)'}` +
+      (str(contact.name) ? `, contact name "${str(contact.name)}"` : ''),
+  );
+  if (str(contact.street)) out.push(`Street address, shown publicly: ${str(contact.street)}`);
+  if (str(contact.phone)) out.push(`Phone number, shown publicly: ${str(contact.phone)}`);
+  out.push(
+    ad.images.length
+      ? `Photos (${ad.images.length}): ${ad.images.map((i) => path.basename(i)).join(', ')}`
+      : 'Photos: none',
+  );
+  out.push(`Description: ${excerpt(ad.description)}`);
+  return out;
+}
+
+/** Numbered blocks, one per ad, below a headline. */
+function confirmText(headline: string, blocks: string[][]): string {
+  return [
+    headline,
+    ...blocks.map((b, i) => [`${i + 1}. ${b[0]}`, ...b.slice(1).map((l) => `   ${l}`)].join('\n')),
+  ].join('\n\n');
+}
+
+/** Differences between a local ad and its public version, as far as the listing page shows them. */
+function changesAgainst(ad: LocalAd, online: ListingDetail): string[] {
+  const changes: string[] = [];
+  if (squash(online.title) !== squash(ad.title)) changes.push(`title "${online.title}" → "${ad.title}"`);
+  const onlinePrice = online.price?.give_away
+    ? 'zu verschenken'
+    : online.price?.amount_eur != null
+      ? `${online.price.amount_eur} €${online.price.negotiable ? ' VB' : ''}`
+      : 'no price';
+  if (onlinePrice !== priceText(ad)) changes.push(`price ${onlinePrice} → ${priceText(ad)}`);
+  if (squash(online.description) !== squash(ad.description)) changes.push('description (new text below)');
+  if (online.images.length !== ad.images.length)
+    changes.push(`photos ${online.images.length} → ${ad.images.length}`);
+  return changes;
+}
+
+/** "123 "Sofa grau"": the title from the workspace, else from the public listing page. */
+async function labelIds(deps: ToolDeps, ids: string[]): Promise<string[]> {
+  const local = await listLocalAds(deps.config).catch(() => [] as LocalAd[]);
+  const labels: string[] = [];
+  for (const id of ids) {
+    const ad = local.find((x) => String(x.id) === id);
+    if (ad) {
+      labels.push(`${id} "${ad.title}" (${priceText(ad)})`);
+      continue;
+    }
+    const online = await fetchListing(deps.site, id).catch(() => undefined);
+    labels.push(
+      online
+        ? `${id} "${online.title}" (${online.price?.text ?? 'no price'}, from the public listing page)`
+        : `${id} (title unknown: not in the workspace and no public listing page)`,
+    );
+  }
+  return labels;
 }
 
 async function loadAds(deps: ToolDeps, names: string[]) {
   const ads = await Promise.all(names.map((n) => readLocalAd(deps.config, n)));
   const files = await Promise.all(names.map((n) => findAdFile(deps.config, n)));
   return { ads, files };
+}
+
+async function prepare(ads: LocalAd[]): Promise<PreparedAd[]> {
+  return Promise.all(ads.map(async (ad) => ({ ad, yaml: await readAdYaml(ad.file) })));
 }
 
 /**
@@ -159,7 +262,7 @@ export function registerOnlineWriteTools(deps: ToolDeps) {
         ...ConfirmInput,
       }),
       outputSchema: RunResult,
-      annotations: WRITE,
+      annotations: PUBLIC_WRITE,
     },
     guard('kleinanzeigen_publish_ads', async (a, ctx) => {
       const { ads, files } = await loadAds(deps, a.ads);
@@ -178,10 +281,29 @@ export function registerOnlineWriteTools(deps: ToolDeps) {
           );
         }
       }
-      const c = requireConfirmation(
+      const c = await requireConfirmation(
         deps,
         ctx,
-        `${a.republish ? 'Re-post' : 'Publish'} on Kleinanzeigen (public): ${ads.map(describeAd).join('; ')}?`,
+        async () => {
+          const settings = await publishSettings(config);
+          const blocks = (await prepare(ads)).map((p) => {
+            const block = adBlock(p, settings);
+            if (a.republish && p.ad.id !== null) {
+              block.push(
+                settings.deleteOldAds === 'NEVER'
+                  ? `The current online ad ${p.ad.id} stays online (publishing.delete_old_ads: NEVER), so it will appear twice.`
+                  : `The current online ad ${p.ad.id} is deleted; its views and watchers are lost.`,
+              );
+            }
+            return block;
+          });
+          return confirmText(
+            a.republish
+              ? 'Re-post these ads on Kleinanzeigen (public, as new ads)?'
+              : 'Publish these ads on Kleinanzeigen (public, visible to everybody)?',
+            blocks,
+          );
+        },
         a.confirm,
       );
       if (!c.proceed) return c.result;
@@ -238,7 +360,7 @@ export function registerOnlineWriteTools(deps: ToolDeps) {
         'Applies the current content of local ad files to the matching ads on Kleinanzeigen, in place (id, age and watchers stay).',
       inputSchema: z.object({ ads: AdNames, ...ConfirmInput }),
       outputSchema: RunResult,
-      annotations: WRITE_IDEMPOTENT,
+      annotations: DESTRUCTIVE,
     },
     guard('kleinanzeigen_update_online_ads', async (a, ctx) => {
       const { ads, files } = await loadAds(deps, a.ads);
@@ -248,10 +370,30 @@ export function registerOnlineWriteTools(deps: ToolDeps) {
           `Not online yet: ${local.map((x) => x.slug).join(', ')}. Use kleinanzeigen_publish_ads for them.`,
         );
       }
-      const c = requireConfirmation(
+      const c = await requireConfirmation(
         deps,
         ctx,
-        `Update these public ads on Kleinanzeigen: ${ads.map((ad) => `${describeAd(ad)} id ${ad.id}`).join('; ')}?`,
+        async () => {
+          const settings = await publishSettings(config);
+          const blocks: string[][] = [];
+          for (const p of await prepare(ads)) {
+            const block = adBlock(p, settings);
+            block[0] = `${block[0]} (id ${p.ad.id})`;
+            const online = await fetchListing(site, String(p.ad.id)).catch(() => undefined);
+            const changes = online ? changesAgainst(p.ad, online) : undefined;
+            block.splice(
+              1,
+              0,
+              !changes
+                ? 'Changes: unknown (the public listing page could not be loaded to compare)'
+                : changes.length
+                  ? `Changes: ${changes.join('; ')}`
+                  : 'Changes: none in title, price, description or photo count (other fields may still change)',
+            );
+            blocks.push(block);
+          }
+          return confirmText('Overwrite these public ads on Kleinanzeigen with the local version?', blocks);
+        },
         a.confirm,
       );
       if (!c.proceed) return c.result;
@@ -273,11 +415,23 @@ export function registerOnlineWriteTools(deps: ToolDeps) {
       title: 'Reserve or reactivate ads',
       description:
         'reserved: true marks ads as reserved (hidden from search, id/views/watchers kept); reserved: false makes them active again.',
-      inputSchema: z.object({ ids: OnlineIds, reserved: z.boolean() }),
+      inputSchema: z.object({ ids: OnlineIds, reserved: z.boolean(), ...ConfirmInput }),
       outputSchema: BotRunSummary,
       annotations: WRITE_IDEMPOTENT,
     },
     guard('kleinanzeigen_set_ads_reserved', async (a, ctx) => {
+      const c = await requireConfirmation(
+        deps,
+        ctx,
+        async () =>
+          `${
+            a.reserved
+              ? 'Mark these ads as reserved on Kleinanzeigen (they disappear from search results):'
+              : 'Make these ads active again on Kleinanzeigen (public, back in search results):'
+          }\n- ${(await labelIds(deps, a.ids)).join('\n- ')}`,
+        a.confirm,
+      );
+      if (!c.proceed) return c.result;
       const r = await runBot(config, {
         command: a.reserved ? 'reserve' : 'activate',
         args: [`--ads=${a.ids.join(',')}`],
@@ -318,15 +472,13 @@ export function registerOnlineWriteTools(deps: ToolDeps) {
       annotations: DESTRUCTIVE,
     },
     guard('kleinanzeigen_delete_online_ads', async (a, ctx) => {
-      const local = await listLocalAds(config);
-      const label = (id: string) => {
-        const ad = local.find((x) => String(x.id) === id);
-        return ad ? `${id} "${ad.title}"` : id;
-      };
-      const c = requireConfirmation(
+      const c = await requireConfirmation(
         deps,
         ctx,
-        `Permanently delete these ads from Kleinanzeigen: ${a.ids.map(label).join(', ')}? This cannot be undone.`,
+        async () =>
+          `Permanently delete these ads from your Kleinanzeigen account? This cannot be undone; views, watchers and messages are lost.\n- ${(
+            await labelIds(deps, a.ids)
+          ).join('\n- ')}`,
         a.confirm,
       );
       if (!c.proceed) return c.result;

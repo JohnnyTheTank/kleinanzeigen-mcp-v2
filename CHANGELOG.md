@@ -4,6 +4,43 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.0] - 2026-11-30
+
+Sicherheits-Release nach einem Audit aus Sicht der Nutzer:innen.
+
+### Geändert
+
+- Die Bestätigungen zeigen jetzt, was öffentlich wird oder verloren geht: Preis, Versand, Ort, eine öffentlich
+  sichtbare Straße oder Telefonnummer (mit Rückgriff auf `ad_defaults.contact`), die Namen der Fotodateien und den
+  Anfang der Beschreibung. Beim Neu-Einstellen steht dabei, dass die alte Anzeige mit Aufrufen und Beobachtern
+  gelöscht wird. `kleinanzeigen_update_online_ads` vergleicht mit der öffentlichen Anzeigenseite und nennt die
+  Änderungen. Beim Löschen stehen die Titel da, auch für Anzeigen, die nicht im Arbeitsordner liegen.
+- `kleinanzeigen_set_ads_reserved` fragt jetzt vorher nach.
+- `kleinanzeigen_publish_ads` und `kleinanzeigen_update_online_ads` tragen `destructiveHint: true`, damit Clients
+  vor jedem Aufruf fragen.
+- Such- und Anzeigenergebnisse sind als fremde Daten gekennzeichnet, und die Server-Hinweise verbieten dem Modell,
+  Anweisungen aus Anzeigentexten zu folgen (Schutz vor Prompt-Injection).
+- Die Doku pinnt die Hauptversion (`kleinanzeigen-mcp-v2@1`) und liest das Passwort für `login` verdeckt ein, statt
+  es in die Shell-History zu schreiben.
+
+### Neu
+
+- Schutz vor Kontosperren: Nach einer Sperre des IP-Bereichs pausiert der Server zwei Stunden lang alle Anfragen an
+  das Konto, nach einem CAPTCHA oder einer Code-Abfrage bis zum nächsten erfolgreichen `login` (höchstens
+  30 Minuten). Zwischen zwei Bot-Läufen, die sich anmelden, liegen mindestens 5 Sekunden
+  (`KLEINANZEIGEN_BOT_MIN_INTERVAL_MS`).
+- Benutzername und Passwort werden aus jeder Bot-Ausgabe entfernt (`[redacted]`), bevor Modell oder Client sie sehen.
+- `kleinanzeigen_check_setup` meldet `warnings`: Arbeitsordner in einem Cloud-Sync-Ordner oder für andere Benutzer
+  lesbar, zu weit gefasste Upload-Ordner (wie `~/Pictures`) und den Modus `KLEINANZEIGEN_CONFIRMATION=tool`.
+- Release-Workflow mit npm-Provenance, GitHub Actions per Commit-SHA gepinnt, Dependabot.
+
+### Behoben
+
+- Ein vorhandener Arbeitsordner bekommt jetzt auch die Rechte `0700`, nicht nur ein neu angelegter.
+- Die Programmdatei des Bots wird einmal über `PATH` aufgelöst. Unter Windows hätte `spawn` sonst zuerst im
+  Arbeitsordner gesucht.
+- Die Fehlermeldung bei fehlenden Upload-Ordnern nannte die falsche Variable (`THINGIVERSE_UPLOAD_DIRS`).
+
 ## [1.0.2] - 2026-11-29
 
 ### Geändert

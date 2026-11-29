@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import type { Config } from '../config.js';
@@ -9,6 +9,10 @@ import type { AdInput, LocalAd } from './schemas.js';
 export const CONFIG_FILE = 'config.yaml';
 /** Derived config the server hands to each bot run (scope + headless). Rewritten before every run. */
 export const RUN_CONFIG_FILE = '.kleinanzeigen-mcp-run.yaml';
+/** Touched by `kleinanzeigen-mcp-v2 login` after a successful sign-in; lifts the sign-in brake. */
+export const LOGIN_MARKER_FILE = '.kleinanzeigen-mcp-login';
+/** The bot's persistent browser profile: holds the signed-in session. */
+export const BROWSER_PROFILE_DIR = '.browser-profile';
 export const ADS_DIR = 'ads';
 export const MAX_IMAGES = 20;
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -69,7 +73,7 @@ download:
 browser:
   # Ein festes, nicht privates Profil hält dich zwischen den Läufen angemeldet.
   use_private_window: false
-  user_data_dir: ${JSON.stringify(path.join(workspace, '.browser-profile'))}
+  user_data_dir: ${JSON.stringify(path.join(workspace, BROWSER_PROFILE_DIR))}
   arguments: []
 
 captcha:
@@ -91,6 +95,7 @@ export interface WorkspaceInfo {
 export async function ensureWorkspace(config: Config): Promise<WorkspaceInfo> {
   const dir = config.workspace;
   await mkdir(dir, { recursive: true, mode: 0o700 });
+  await restrictPermissions(dir);
   const adsDir = path.join(dir, ADS_DIR);
   await mkdir(adsDir, { recursive: true });
   const configFile = path.join(dir, CONFIG_FILE);
@@ -104,6 +109,73 @@ export async function ensureWorkspace(config: Config): Promise<WorkspaceInfo> {
   return { dir, configFile, adsDir, created };
 }
 
+/**
+ * The workspace holds the signed-in browser profile, so only its owner may read it. mkdir's mode
+ * only applies to new folders; an existing one (e.g. 0755) is tightened here. Skipped on Windows
+ * and for folders owned by someone else.
+ */
+async function restrictPermissions(dir: string): Promise<void> {
+  if (process.platform === 'win32' || typeof process.getuid !== 'function') return;
+  const info = await stat(dir);
+  if (info.uid !== process.getuid() || (info.mode & 0o077) === 0) return;
+  await chmod(dir, info.mode & 0o700).catch(() => undefined);
+}
+
+/** config.yaml of the workspace, parsed. */
+export async function readConfigDoc(config: Config): Promise<Record<string, unknown>> {
+  const ws = await ensureWorkspace(config);
+  const raw = await readFile(ws.configFile, 'utf8');
+  try {
+    const doc = parseYaml(raw) ?? {};
+    return typeof doc === 'object' && !Array.isArray(doc) ? (doc as Record<string, unknown>) : {};
+  } catch (err) {
+    throw new UserFacingError(`${ws.configFile} is not valid YAML: ${(err as Error).message}`);
+  }
+}
+
+const record = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+/** The settings of config.yaml that decide what a publish run shows and deletes. */
+export async function publishSettings(config: Config): Promise<{
+  contact: Record<string, unknown>;
+  deleteOldAds: string;
+}> {
+  const doc = await readConfigDoc(config).catch(() => ({}) as Record<string, unknown>);
+  const deleteOldAds = record(doc.publishing).delete_old_ads;
+  return {
+    contact: record(record(doc.ad_defaults).contact),
+    deleteOldAds: typeof deleteOldAds === 'string' ? deleteOldAds : 'AFTER_PUBLISH',
+  };
+}
+
+/**
+ * The Kleinanzeigen credentials the bot can see: from the environment, and from config.yaml when
+ * the user stored them there instead of the ${...} placeholders. Used to scrub bot output.
+ */
+export async function credentialValues(config: Config): Promise<string[]> {
+  const values = [process.env.KLEINANZEIGEN_BOT_USERNAME, process.env.KLEINANZEIGEN_BOT_PASSWORD];
+  const login = record((await readConfigDoc(config).catch(() => ({}) as Record<string, unknown>)).login);
+  for (const v of [login.username, login.password])
+    if (typeof v === 'string' && !v.includes('${')) values.push(v);
+  return [...new Set(values.filter((v): v is string => typeof v === 'string' && v.trim().length >= 4))];
+}
+
+/** Records a successful interactive sign-in (see LOGIN_MARKER_FILE). */
+export async function markLogin(config: Config): Promise<void> {
+  await writeFile(path.join(config.workspace, LOGIN_MARKER_FILE), `${new Date().toISOString()}\n`, {
+    mode: 0o600,
+  });
+}
+
+/** When `kleinanzeigen-mcp-v2 login` last succeeded (ms since epoch), or 0. */
+export async function lastLogin(config: Config): Promise<number> {
+  return stat(path.join(config.workspace, LOGIN_MARKER_FILE)).then(
+    (s) => s.mtimeMs,
+    () => 0,
+  );
+}
+
 export interface RunConfigOptions {
   /** Restrict the run to these ad files (absolute paths). Default: the ad_files of config.yaml. */
   adFiles?: string[];
@@ -113,13 +185,7 @@ export interface RunConfigOptions {
 /** Writes the derived config for one bot run and returns its path. */
 export async function writeRunConfig(config: Config, opts: RunConfigOptions): Promise<string> {
   const ws = await ensureWorkspace(config);
-  const raw = await readFile(ws.configFile, 'utf8');
-  let doc: Record<string, unknown>;
-  try {
-    doc = (parseYaml(raw) ?? {}) as Record<string, unknown>;
-  } catch (err) {
-    throw new UserFacingError(`${ws.configFile} is not valid YAML: ${(err as Error).message}`);
-  }
+  const doc = await readConfigDoc(config);
   if (opts.adFiles) {
     doc.ad_files = opts.adFiles.map((f) => `./${path.relative(ws.dir, f).split(path.sep).join('/')}`);
   }

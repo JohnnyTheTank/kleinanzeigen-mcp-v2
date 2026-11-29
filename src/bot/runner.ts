@@ -1,11 +1,15 @@
 import { spawn } from 'node:child_process';
+import { constants } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Config } from '../config.js';
 import { logger } from '../logger.js';
 import { UserFacingError } from '../util/errors.js';
 import { requireCommand } from './capabilities.js';
-import { failureHint, lines, stripAnsi, summarize } from './parse.js';
+import { classifyFailure, failureHint, lines, redact, stripAnsi, summarize } from './parse.js';
 import type { BotRunSummary } from './schemas.js';
-import { ensureWorkspace, writeRunConfig } from './workspace.js';
+import { credentialValues, ensureWorkspace, lastLogin, writeRunConfig } from './workspace.js';
 
 const MAX_OUTPUT = 2 * 1024 * 1024;
 const KILL_GRACE_MS = 5_000;
@@ -41,6 +45,100 @@ export interface BotRunOptions {
   onLine?: (line: string) => void;
   /** Run without the derived config (for `version`). */
   noConfig?: boolean;
+  /**
+   * The run signs in to the account. Such runs keep a minimum pause between each other and are
+   * refused while a sign-in block is active (see Brake).
+   */
+  online?: boolean;
+}
+
+/** Commands that never contact Kleinanzeigen. */
+const OFFLINE_COMMANDS = new Set(['verify', 'status', 'help', 'version']);
+
+export const IP_BLOCK_PAUSE_MS = 2 * 60 * 60_000;
+export const SIGNIN_PAUSE_MS = 30 * 60_000;
+
+/**
+ * After Kleinanzeigen blocked this IP range or asked for a CAPTCHA or code, more sign-in attempts
+ * make it worse and can get the account restricted. Account runs then pause: an IP block for
+ * IP_BLOCK_PAUSE_MS, a sign-in challenge until `kleinanzeigen-mcp-v2 login` succeeded (or
+ * SIGNIN_PAUSE_MS passed). Kept per workspace for the lifetime of the server process.
+ */
+interface Brake {
+  kind: 'ip_blocked' | 'signin';
+  since: number;
+  until: number;
+}
+const brakes = new Map<string, Brake>();
+const lastOnlineRun = new Map<string, number>();
+
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+async function checkBrake(config: Config): Promise<void> {
+  const brake = brakes.get(config.workspace);
+  if (!brake) return;
+  if (Date.now() >= brake.until || (brake.kind === 'signin' && (await lastLogin(config)) > brake.since)) {
+    brakes.delete(config.workspace);
+    return;
+  }
+  throw new UserFacingError(
+    brake.kind === 'ip_blocked'
+      ? `Kleinanzeigen blocked sign-ins from this IP range at ${clock(brake.since)}. To keep the block from getting longer, ` +
+          `this server makes no account requests until ${clock(brake.until)}. Tell the user; do not retry before then.`
+      : `Kleinanzeigen asked for a CAPTCHA or a verification code at ${clock(brake.since)}. Account requests are paused ` +
+          'until the user runs `npx -y kleinanzeigen-mcp-v2 login` in a terminal and completes the sign-in ' +
+          `(or until ${clock(brake.until)}). Do not retry before that.`,
+  );
+}
+
+function updateBrake(config: Config, output: string): void {
+  const kind = classifyFailure(output)?.kind;
+  if (kind !== 'ip_blocked' && kind !== 'signin') return;
+  const now = Date.now();
+  brakes.set(config.workspace, {
+    kind,
+    since: now,
+    until: now + (kind === 'ip_blocked' ? IP_BLOCK_PAUSE_MS : SIGNIN_PAUSE_MS),
+  });
+}
+
+/** Clears the sign-in brakes (tests). */
+export function resetBrakes(): void {
+  brakes.clear();
+  lastOnlineRun.clear();
+}
+
+const resolvedBots = new Map<string, string>();
+
+/**
+ * The bot executable as an absolute path, looked up on PATH once. spawn() with a bare name would
+ * search the working directory (the workspace) first on Windows.
+ */
+export async function resolveBotPath(botPath: string): Promise<string> {
+  if (path.isAbsolute(botPath)) return botPath;
+  const known = resolvedBots.get(botPath);
+  if (known) return known;
+  const exts =
+    process.platform === 'win32'
+      ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)
+      : [''];
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    if (!dir || !path.isAbsolute(dir)) continue;
+    for (const ext of exts) {
+      const file = path.join(dir, botPath + ext);
+      try {
+        if (!(await stat(file)).isFile()) continue;
+        if (process.platform !== 'win32') await access(file, constants.X_OK);
+        resolvedBots.set(botPath, file);
+        return file;
+      } catch {
+        // not here
+      }
+    }
+  }
+  // Not found: spawn reports ENOENT, which becomes BotNotFoundError. Not cached, so a later install works.
+  return botPath;
 }
 
 export interface BotRawResult {
@@ -69,6 +167,11 @@ export function runBotRaw(config: Config, opts: BotRunOptions): Promise<BotRawRe
     const args = [opts.command];
     // The workspace is the bot's working directory, also for runs without a config.
     await ensureWorkspace(config);
+    if (opts.online) {
+      await checkBrake(config);
+      const wait = (lastOnlineRun.get(config.workspace) ?? 0) + config.botMinIntervalMs - Date.now();
+      if (wait > 0) await sleep(wait, undefined, opts.signal ? { signal: opts.signal } : {});
+    }
     if (!opts.noConfig) {
       const runConfig = await writeRunConfig(config, {
         headless: config.headless,
@@ -77,14 +180,28 @@ export function runBotRaw(config: Config, opts: BotRunOptions): Promise<BotRawRe
       args.push('--workspace-mode=portable', `--config=${runConfig}`, '--lang=en');
     }
     args.push(...(opts.args ?? []));
-    return spawnBot(config, args, opts);
+    const secrets = await credentialValues(config);
+    const bin = await resolveBotPath(config.botPath);
+    try {
+      const result = await spawnBot(config, bin, args, opts, secrets);
+      if (opts.online && result.exitCode !== 0) updateBrake(config, `${result.stderr}\n${result.stdout}`);
+      return result;
+    } finally {
+      if (opts.online) lastOnlineRun.set(config.workspace, Date.now());
+    }
   });
 }
 
-function spawnBot(config: Config, args: string[], opts: BotRunOptions): Promise<BotRawResult> {
+function spawnBot(
+  config: Config,
+  bin: string,
+  args: string[],
+  opts: BotRunOptions,
+  secrets: string[],
+): Promise<BotRawResult> {
   return new Promise((resolve, reject) => {
-    logger.debug({ bin: config.botPath, args }, 'starting kleinanzeigen-bot');
-    const child = spawn(config.botPath, args, {
+    logger.debug({ bin, args }, 'starting kleinanzeigen-bot');
+    const child = spawn(bin, args, {
       cwd: config.workspace,
       env: { ...process.env, NO_COLOR: '1', PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8' },
       // No stdin: the bot must never wait for a key press inside the MCP server.
@@ -122,7 +239,7 @@ function spawnBot(config: Config, args: string[], opts: BotRunOptions): Promise<
       const parts = pending.split(/\r?\n/);
       pending = parts.pop() ?? '';
       for (const p of parts) {
-        const l = stripAnsi(p).trim();
+        const l = redact(stripAnsi(p).trim(), secrets);
         if (l) opts.onLine(l);
       }
     });
@@ -155,7 +272,8 @@ function spawnBot(config: Config, args: string[], opts: BotRunOptions): Promise<
         } else if (reason === 'abort') {
           reject(new UserFacingError('The request was cancelled; kleinanzeigen-bot was stopped.'));
         } else {
-          resolve({ exitCode: code, stdout, stderr });
+          // Bot output reaches the model and the client; it must never carry the credentials.
+          resolve({ exitCode: code, stdout: redact(stdout, secrets), stderr: redact(stderr, secrets) });
         }
       }),
     );
@@ -165,7 +283,7 @@ function spawnBot(config: Config, args: string[], opts: BotRunOptions): Promise<
 /** Runs the bot and throws a BotFailedError (with a hint) unless it exits 0. */
 export async function runBot(config: Config, opts: BotRunOptions): Promise<BotRunSummary & BotRawResult> {
   await requireCommand(config, opts.command);
-  const raw = await runBotRaw(config, opts);
+  const raw = await runBotRaw(config, { ...opts, online: !OFFLINE_COMMANDS.has(opts.command) });
   const result = summarize(raw.exitCode, raw.stderr);
   if (raw.exitCode !== 0) {
     const hint = failureHint(`${raw.stderr}\n${raw.stdout}`);

@@ -35,6 +35,7 @@ export async function testEnv(overrides: Record<string, string> = {}): Promise<T
     KLEINANZEIGEN_BOT_PATH: FAKE_BOT,
     KLEINANZEIGEN_UPLOAD_DIRS: uploads,
     KLEINANZEIGEN_MIN_INTERVAL_MS: '0',
+    KLEINANZEIGEN_BOT_MIN_INTERVAL_MS: '0',
     LOG_LEVEL: 'silent',
     ...overrides,
   });
@@ -54,6 +55,8 @@ export async function testEnv(overrides: Record<string, string> = {}): Promise<T
     async cleanup() {
       delete process.env.FAKE_BOT_MODE;
       delete process.env.FAKE_BOT_OLD;
+      delete process.env.KLEINANZEIGEN_BOT_USERNAME;
+      delete process.env.KLEINANZEIGEN_BOT_PASSWORD;
       await rm(dir, { recursive: true, force: true });
     },
   };
@@ -83,9 +86,14 @@ export interface HarnessOptions {
   };
 }
 
+/** Tests never reach kleinanzeigen.de: without a fakeSite every page request fails. */
+const offline: typeof fetch = async () => {
+  throw new Error('network access is disabled in tests');
+};
+
 /** Connects a real MCP client to the server over an in-memory stdio pipe. */
 export async function connect(opts: HarnessOptions) {
-  const factory = () => createServer({ config: opts.config, ...(opts.fetch ? { fetch: opts.fetch } : {}) });
+  const factory = () => createServer({ config: opts.config, fetch: opts.fetch ?? offline });
   const client = new Client(
     { name: 'test-client', version: '0.0.0' },
     {

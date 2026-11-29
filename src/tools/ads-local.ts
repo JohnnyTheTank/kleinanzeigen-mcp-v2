@@ -224,7 +224,7 @@ export function registerLocalAdWriteTools(deps: ToolDeps) {
     },
     guard('kleinanzeigen_delete_local_ad', async (a, ctx) => {
       const ad = await readLocalAd(config, a.name);
-      const c = requireConfirmation(
+      const c = await requireConfirmation(
         deps,
         ctx,
         `Delete the local ad "${ad.title}" (${a.name}) and its copied images from the workspace?${ad.id ? ` The online ad ${ad.id} stays online.` : ''}`,

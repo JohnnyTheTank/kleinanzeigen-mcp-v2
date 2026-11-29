@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { ensureWorkspace, writeRunConfig } from './bot/workspace.js';
+import { resolveBotPath } from './bot/runner.js';
+import { ensureWorkspace, markLogin, writeRunConfig } from './bot/workspace.js';
 import { type Config, ConfigError, loadConfig } from './config.js';
 import { logger } from './logger.js';
 import { SERVER_VERSION } from './server.js';
@@ -30,12 +31,12 @@ async function login(config: Config): Promise<number> {
   console.log(`Arbeitsordner: ${ws.dir}`);
   console.log('Es öffnet sich ein Browserfenster. Melde dich dort bei Kleinanzeigen an (inklusive SMS-Code');
   console.log('oder CAPTCHA), komm dann hierher zurück und drück ENTER.\n');
-  return new Promise((resolve) => {
-    const child = spawn(
-      config.botPath,
-      ['login', '--workspace-mode=portable', `--config=${runConfig}`, '--lang=en'],
-      { cwd: ws.dir, stdio: 'inherit' },
-    );
+  const bin = await resolveBotPath(config.botPath);
+  const code = await new Promise<number>((resolve) => {
+    const child = spawn(bin, ['login', '--workspace-mode=portable', `--config=${runConfig}`, '--lang=en'], {
+      cwd: ws.dir,
+      stdio: 'inherit',
+    });
     child.on('error', (err: NodeJS.ErrnoException) => {
       console.error(
         err.code === 'ENOENT'
@@ -46,6 +47,9 @@ async function login(config: Config): Promise<number> {
     });
     child.on('close', (code) => resolve(code ?? 1));
   });
+  // Lets a running MCP server resume account runs it paused after a CAPTCHA or code request.
+  if (code === 0) await markLogin(config).catch(() => undefined);
+  return code;
 }
 
 async function main() {

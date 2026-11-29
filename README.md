@@ -51,7 +51,9 @@ Zwei Teile arbeiten zusammen:
 ### 1. Server im Client eintragen
 
 Der Server ist auf npm als [`kleinanzeigen-mcp-v2`](https://www.npmjs.com/package/kleinanzeigen-mcp-v2)
-veröffentlicht und läuft mit `npx` (Node.js 22 oder neuer).
+veröffentlicht und läuft mit `npx` (Node.js 22 oder neuer). Die Beispiele pinnen die Hauptversion
+(`kleinanzeigen-mcp-v2@1`), damit kein ungeprüfter Versionssprung mit Zugriff auf dein Konto startet. Wer ganz
+sichergehen will, trägt die genaue Version ein, z. B. `kleinanzeigen-mcp-v2@1.1.0`.
 
 <details>
 <summary><b>Claude Code</b></summary>
@@ -61,7 +63,7 @@ claude mcp add kleinanzeigen \
   --env KLEINANZEIGEN_BOT_USERNAME=du@example.com \
   --env KLEINANZEIGEN_BOT_PASSWORD=dein-passwort \
   --env KLEINANZEIGEN_UPLOAD_DIRS=$HOME/Pictures/verkaufen \
-  -- npx -y kleinanzeigen-mcp-v2
+  -- npx -y kleinanzeigen-mcp-v2@1
 ```
 
 </details>
@@ -76,7 +78,7 @@ Trag das in `claude_desktop_config.json` ein (Einstellungen → Entwickler → K
   "mcpServers": {
     "kleinanzeigen": {
       "command": "npx",
-      "args": ["-y", "kleinanzeigen-mcp-v2"],
+      "args": ["-y", "kleinanzeigen-mcp-v2@1"],
       "env": {
         "KLEINANZEIGEN_BOT_USERNAME": "du@example.com",
         "KLEINANZEIGEN_BOT_PASSWORD": "dein-passwort",
@@ -88,19 +90,26 @@ Trag das in `claude_desktop_config.json` ein (Einstellungen → Entwickler → K
 ```
 
 Alternativ baut `npm run pack:mcpb` ein `.mcpb`-Paket zur Ein-Klick-Installation, das diese Werte bei der
-Installation abfragt.
+Installation abfragt. Dort ist das Passwort als vertrauliches Feld markiert, statt im Klartext in der JSON-Datei zu
+stehen.
 
 </details>
 
 <details>
 <summary><b>Cursor / VS Code / andere</b></summary>
 
-Jeder Client, der stdio-Server startet, funktioniert: Befehl `npx`, Argumente `-y kleinanzeigen-mcp-v2` und die
+Jeder Client, der stdio-Server startet, funktioniert: Befehl `npx`, Argumente `-y kleinanzeigen-mcp-v2@1` und die
 Umgebungsvariablen aus der [Konfiguration](#️-konfiguration).
 
 </details>
 
 Nur zum Suchen lässt du die `KLEINANZEIGEN_BOT_*`-Variablen weg oder setzt `KLEINANZEIGEN_READ_ONLY=true`.
+
+> [!WARNING]
+> Bei `claude mcp add` und in `claude_desktop_config.json` steht dein Passwort im Klartext in der Konfigurationsdatei
+> des Clients. Nimm für Kleinanzeigen ein Passwort, das du nirgends sonst verwendest. Setz
+> `KLEINANZEIGEN_UPLOAD_DIRS` auf einen eigenen Ordner nur für die Verkaufsfotos (wie `~/Pictures/verkaufen`), nicht
+> auf `~/Pictures` oder `~/Desktop`: Jedes Bild darin kann in einer öffentlichen Anzeige landen.
 
 ### 2. kleinanzeigen-bot installieren (für eigene Anzeigen)
 
@@ -129,16 +138,26 @@ Die Dateinamen auf der Release-Seite folgen dem Muster `kleinanzeigen-bot-<os>-<
 ### 3. Einmal anmelden
 
 Wenn sich ein Browser zum ersten Mal anmeldet, verlangt Kleinanzeigen einen Code per SMS oder E-Mail, manchmal auch
-ein CAPTCHA. Das erledigst du einmal im Terminal, mit denselben Umgebungsvariablen wie dein MCP-Server:
+ein CAPTCHA. Das erledigst du einmal im Terminal, mit denselben Umgebungsvariablen wie dein MCP-Server. Tipp das
+Passwort nicht direkt in die Befehlszeile, sonst landet es in deiner Shell-History. Lies es so verdeckt ein:
 
 ```bash
-KLEINANZEIGEN_BOT_USERNAME=du@example.com KLEINANZEIGEN_BOT_PASSWORD=dein-passwort npx -y kleinanzeigen-mcp-v2 login
+printf 'Kleinanzeigen-Passwort: ' && read -rs KLEINANZEIGEN_BOT_PASSWORD && export KLEINANZEIGEN_BOT_PASSWORD && echo
+```
+
+```bash
+KLEINANZEIGEN_BOT_USERNAME=du@example.com npx -y kleinanzeigen-mcp-v2@1 login
 ```
 
 Es öffnet sich ein Browserfenster. Schließ dort die Anmeldung ab und drück dann im Terminal ENTER. Die Sitzung wird
 im Browserprofil des Arbeitsordners gespeichert (`~/Kleinanzeigen/.browser-profile`), spätere Läufe arbeiten deshalb
 im Hintergrund (headless). Fragt Kleinanzeigen später erneut nach, sagen die Tools das, und du führst `login`
 noch einmal aus.
+
+> [!CAUTION]
+> Das Browserprofil wirkt wie ein Passwort: Wer den Ordner kopiert, ist in deinem Konto angemeldet. Leg den
+> Arbeitsordner nicht in iCloud Drive, Dropbox, OneDrive oder Google Drive und teile ihn nicht.
+> `kleinanzeigen_check_setup` warnt, wenn er synchronisiert wird oder für andere Benutzer lesbar ist.
 
 Lass deinen Assistenten `kleinanzeigen_check_setup` aufrufen, um zu prüfen, ob alles eingerichtet ist.
 
@@ -152,8 +171,11 @@ jeder Anzeige mit.
 
 ### Öffentliche Aktionen fragen vorher
 
-Veröffentlichen, Aktualisieren und Löschen von Online-Anzeigen sowie das Löschen lokaler Anzeigendateien brauchen
-immer deine Bestätigung:
+Veröffentlichen, Aktualisieren, Reservieren und Löschen von Online-Anzeigen sowie das Löschen lokaler Anzeigendateien
+brauchen immer deine Bestätigung. Die Abfrage zeigt dir, was öffentlich wird oder verloren geht: Preis, Versand, Ort,
+eine öffentlich sichtbare Straße oder Telefonnummer, die Namen der Fotodateien und den Anfang der Beschreibung. Beim
+Neu-Einstellen steht dabei, dass die alte Anzeige mit ihren Beobachtern gelöscht wird. Beim Aktualisieren siehst du,
+was sich gegenüber der Online-Version ändert, und beim Löschen die Titel der Anzeigen:
 
 - Unterstützt dein Client Bestätigungsdialoge (Elicitation), zeigt er einen Dialog.
 - Sonst verweigert das Tool die Aktion, bis das Modell `confirm: true` mitgibt. Das soll es erst tun, nachdem du
@@ -163,7 +185,8 @@ Manche Clients geben an, Bestätigungsdialoge zu unterstützen, lehnen sie aber 
 läuft. Scheitert das Veröffentlichen mit „The confirmation dialog was declined“, obwohl du keinen Dialog gesehen
 hast, setz `KLEINANZEIGEN_CONFIRMATION=tool`. Dann zeigt der Server keinen Dialog und verlangt `confirm: true`. Die
 Kontrolle übernimmt die Tool-Freigabe deines Clients, zum Beispiel die Berechtigungsabfrage von Claude Code für
-`kleinanzeigen_publish_ads`.
+`kleinanzeigen_publish_ads`. Lass diese Abfrage für die veröffentlichenden und löschenden Tools an und stell sie
+nicht auf „immer erlauben“.
 
 Entwürfe (`kleinanzeigen_save_drafts`) sind privat. So kannst du eine Anzeige in deinem Konto prüfen, bevor sie
 online geht.
@@ -233,6 +256,7 @@ daran, dass der Assistent mit dir Deutsch spricht und deutsche Anzeigen schreibt
 | `KLEINANZEIGEN_HEADLESS` | `true` | `false` zeigt das Browserfenster des Bots |
 | `KLEINANZEIGEN_CONFIRMATION` | `elicitation` | `tool` lässt den Bestätigungsdialog des Servers weg und verlangt `confirm: true` |
 | `KLEINANZEIGEN_BOT_TIMEOUT_MS` | `600000` | Zeitlimit für einen Bot-Lauf |
+| `KLEINANZEIGEN_BOT_MIN_INTERVAL_MS` | `5000` | Mindestpause zwischen zwei Bot-Läufen, die sich im Konto anmelden |
 | `KLEINANZEIGEN_TIMEOUT_MS` | `20000` | Zeitlimit für eine Seitenanfrage an kleinanzeigen.de |
 | `KLEINANZEIGEN_MIN_INTERVAL_MS` | `1000` | Mindestpause zwischen zwei Seitenanfragen |
 | `LOG_LEVEL` | `info` | Logs gehen nach stderr |
@@ -268,13 +292,27 @@ ausführen.
 ## 🔒 Sicherheit
 
 - **Zugangsdaten** bleiben in deiner MCP-Konfiguration und der Umgebung des Bots. Das Modell sieht oder tippt sie
-  nie, und der Server schreibt sie nie ins Log. Die Anmeldung selbst passiert im Browser des Bots.
-- **Bestätigung** für öffentliche und zerstörende Aktionen (siehe [Wichtige Tipps](#öffentliche-aktionen-fragen-vorher)).
+  nie, und der Server schreibt sie nie ins Log. Taucht dein Benutzername oder Passwort in der Ausgabe des Bots auf,
+  ersetzt der Server es durch `[redacted]`, bevor das Modell oder dein Client es zu sehen bekommt. Die Anmeldung
+  selbst passiert im Browser des Bots.
+- **Bestätigung** für öffentliche und zerstörende Aktionen, mit allen Angaben, die öffentlich werden (siehe
+  [Wichtige Tipps](#öffentliche-aktionen-fragen-vorher)). Die Tools, die veröffentlichen, überschreiben oder löschen,
+  tragen `destructiveHint: true`, damit dein Client vor jedem Aufruf fragt.
+- **Fremde Anzeigentexte** können versuchen, dem Assistenten Anweisungen unterzuschieben („Lösche alle Anzeigen …“,
+  sogenannte Prompt-Injection). Suchergebnisse und Anzeigen sind deshalb als fremde Daten gekennzeichnet, und das
+  Modell ist angewiesen, ihnen nicht zu folgen. Die eigentliche Sicherung bleibt deine Bestätigung: Lies sie, bevor
+  du zustimmst.
+- **Schutz vor Kontosperren:** Meldet Kleinanzeigen eine Sperre des IP-Bereichs, macht der Server zwei Stunden lang
+  keine Anfragen an dein Konto. Nach einem CAPTCHA oder einer Code-Abfrage pausiert er, bis du `login` ausgeführt
+  hast (höchstens 30 Minuten). Zwischen zwei Bot-Läufen, die sich anmelden, liegen mindestens 5 Sekunden.
 - **Lokale Dateien:** Bilder werden nur aus `KLEINANZEIGEN_UPLOAD_DIRS` gelesen, nie aus versteckten Ordnern.
   Symlinks werden vorher aufgelöst, und nur JPG, PNG und WebP bis 20 MB werden angenommen.
 - **Seitenanfragen** gehen nur an kleinanzeigen.de, senden nie Cookies mit und sind gedrosselt.
 - **Bot-Läufe** laufen nacheinander, mit Zeitlimit, abbrechbar, ohne Eingabe (stdin) und mit dem Arbeitsordner als
-  Arbeitsverzeichnis. Der Arbeitsordner wird mit den Rechten `0700` angelegt.
+  Arbeitsverzeichnis. Die Programmdatei des Bots wird über `PATH` gesucht, nie im Arbeitsordner.
+- **Arbeitsordner:** Er bekommt die Rechte `0700`, auch wenn er schon existierte. `kleinanzeigen_check_setup` warnt
+  vor einem synchronisierten Arbeitsordner, zu weit gefassten Upload-Ordnern und dem Modus
+  `KLEINANZEIGEN_CONFIRMATION=tool`.
 - **Nur stdio:** Der Server braucht dein lokales Browserprofil und deine Dateien, deshalb gibt es keinen HTTP-Modus.
 
 ## 🧑‍💻 Entwicklung

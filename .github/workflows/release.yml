@@ -1,0 +1,41 @@
+# Publishes to npm when a version tag (v1.2.3) is pushed, with npm provenance: users can check on
+# npmjs.com that the package was built from this repository by this workflow, not on a laptop.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      # A version published by hand already is left alone, so the run stays green.
+      - name: Already on npm?
+        id: check
+        run: |
+          if npm view "kleinanzeigen-mcp-v2@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${GITHUB_REF_NAME} is already on npm; nothing to publish."
+          fi
+      - if: steps.check.outputs.published != 'true'
+        run: npm ci
+      - if: steps.check.outputs.published != 'true'
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

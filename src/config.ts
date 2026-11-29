@@ -46,6 +46,8 @@ const EnvSchema = z.object({
     .int()
     .positive()
     .default(10 * 60_000),
+  /** Minimum pause between two bot runs that sign in to the account. */
+  KLEINANZEIGEN_BOT_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(5_000),
   KLEINANZEIGEN_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
   KLEINANZEIGEN_BASE_URL: z.url().default('https://www.kleinanzeigen.de'),
   /** Minimum pause between two requests to kleinanzeigen.de (search and listing pages). */
@@ -66,6 +68,8 @@ export interface Config {
   /** Folders whose images create_ad / update_ad may copy into the workspace. */
   uploadDirs: string[];
   botTimeoutMs: number;
+  /** Minimum pause between two bot runs that sign in to the account. */
+  botMinIntervalMs: number;
   http: { baseUrl: string; timeoutMs: number; minIntervalMs: number };
   logLevel: Env['LOG_LEVEL'];
 }
@@ -96,6 +100,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     confirmation: e.KLEINANZEIGEN_CONFIRMATION,
     uploadDirs: e.KLEINANZEIGEN_UPLOAD_DIRS.map((d) => path.resolve(expandHome(d))),
     botTimeoutMs: e.KLEINANZEIGEN_BOT_TIMEOUT_MS,
+    botMinIntervalMs: e.KLEINANZEIGEN_BOT_MIN_INTERVAL_MS,
     http: {
       baseUrl: e.KLEINANZEIGEN_BASE_URL.replace(/\/+$/, ''),
       timeoutMs: e.KLEINANZEIGEN_TIMEOUT_MS,

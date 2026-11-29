@@ -28,7 +28,7 @@ export function isInside(root: string, candidate: string): boolean {
 export async function resolveAllowedPath(input: string, roots: string[]): Promise<string> {
   if (roots.length === 0) {
     throw new UserFacingError(
-      'Local file uploads are disabled. Set THINGIVERSE_UPLOAD_DIRS to the folders you want to allow.',
+      'Local file uploads are disabled. Set KLEINANZEIGEN_UPLOAD_DIRS to the folders you want to allow (ideally one folder just for the photos you sell).',
     );
   }
   const real = await realpath(path.resolve(input)).catch(() => {

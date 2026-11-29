@@ -105,33 +105,74 @@ export function summarize(exitCode: number | null, stderr: string): BotRunSummar
   };
 }
 
-/** Turns known failure patterns into a next step for the user. */
-export function failureHint(output: string): string | undefined {
+/**
+ * What went wrong in a failed run. `ip_blocked` and `signin` make the server pause account runs
+ * (see runner.ts), because retrying right away makes Kleinanzeigen's blocks worse.
+ */
+export type FailureKind = 'ip_blocked' | 'signin' | 'credentials' | 'category' | 'form';
+
+/** Turns known failure patterns into a kind and a next step for the user. */
+export function classifyFailure(output: string): { kind: FailureKind; hint: string } | undefined {
   const o = stripAnsi(output);
   if (/IP_RANGE_BLOCKED|IP-Bereich vorübergehend gesperrt/i.test(o)) {
-    return 'Kleinanzeigen temporarily blocked sign-ins from this IP range. Wait several hours before trying again; retrying right away makes it worse.';
+    return {
+      kind: 'ip_blocked',
+      hint: 'Kleinanzeigen temporarily blocked sign-ins from this IP range. Wait several hours before trying again; retrying right away makes it worse.',
+    };
   }
   if (/captcha/i.test(o)) {
-    return 'Kleinanzeigen showed a CAPTCHA. Ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal, solve it in the browser window, and then retry.';
+    return {
+      kind: 'signin',
+      hint: 'Kleinanzeigen showed a CAPTCHA. Ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal, solve it in the browser window, and then retry.',
+    };
   }
   if (/Press ENTER|Press a key|EOFError|interactive terminal|SMS|verification/i.test(o)) {
-    return 'Kleinanzeigen needs a manual step (SMS or e-mail code, or a challenge). Ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal, finish the sign-in in the browser window, and then retry.';
+    return {
+      kind: 'signin',
+      hint: 'Kleinanzeigen needs a manual step (SMS or e-mail code, or a challenge). Ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal, finish the sign-in in the browser window, and then retry.',
+    };
   }
   if (/\$\{KLEINANZEIGEN_BOT_(USERNAME|PASSWORD)\}|login\.(username|password)/.test(o)) {
-    return 'The bot has no Kleinanzeigen credentials. Set KLEINANZEIGEN_BOT_USERNAME and KLEINANZEIGEN_BOT_PASSWORD in the MCP server configuration (or in config.yaml), then retry.';
+    return {
+      kind: 'credentials',
+      hint: 'The bot has no Kleinanzeigen credentials. Set KLEINANZEIGEN_BOT_USERNAME and KLEINANZEIGEN_BOT_PASSWORD in the MCP server configuration (or in config.yaml), then retry.',
+    };
   }
   if (/Login could not be confirmed|Auth0|password step|Logging in\.\.\.[\s\S]*Error/i.test(o)) {
-    return 'Signing in to Kleinanzeigen failed. Check the credentials, or ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal once, then retry.';
+    return {
+      kind: 'signin',
+      hint: 'Signing in to Kleinanzeigen failed. Check the credentials, or ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal once, then retry.',
+    };
   }
   const more = o.match(/asks for one more selection under '([^']+)'[^:]*:\s*([^\n]+)/);
   if (more) {
-    return `The category "${more[1]}" is not specific enough. Use one of these sub-paths: ${(more[2] ?? '')
-      .split(',')
-      .map((v) => `${more[1]}/${v.trim()}`)
-      .join(', ')} (kleinanzeigen_update_ad, then retry).`;
+    return {
+      kind: 'category',
+      hint: `The category "${more[1]}" is not specific enough. Use one of these sub-paths: ${(more[2] ?? '')
+        .split(',')
+        .map((v) => `${more[1]}/${v.trim()}`)
+        .join(', ')} (kleinanzeigen_update_ad, then retry).`,
+    };
   }
   if (/Form rejected|Category resolution failed|CategoryResolutionError/i.test(o)) {
-    return 'Kleinanzeigen rejected the ad data. Fix the fields named in the errors (often category or special_attributes; see kleinanzeigen_get_category_fields) and retry.';
+    return {
+      kind: 'form',
+      hint: 'Kleinanzeigen rejected the ad data. Fix the fields named in the errors (often category or special_attributes; see kleinanzeigen_get_category_fields) and retry.',
+    };
   }
   return undefined;
+}
+
+/** Turns known failure patterns into a next step for the user. */
+export function failureHint(output: string): string | undefined {
+  return classifyFailure(output)?.hint;
+}
+
+/** Replaces every occurrence of the given secrets (and the lowercase form) with [redacted]. */
+export function redact(text: string, secrets: string[]): string {
+  let out = text;
+  for (const s of secrets) {
+    for (const v of new Set([s, s.toLowerCase()])) out = out.split(v).join('[redacted]');
+  }
+  return out;
 }
