@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "kleinanzeigen-mcp-v2",
   "display_name": "Kleinanzeigen",
-  "version": "1.0.1",
-  "description": "Search Kleinanzeigen.de and publish and manage your own ads.",
-  "long_description": "Search listings on kleinanzeigen.de by keyword, place, radius, price and category, and read full listings. With kleinanzeigen-bot installed, prepare ads from your photos and publish, update, reserve, extend or delete them in your account. Public and destructive actions ask for confirmation.",
+  "version": "1.0.2",
+  "description": "Kleinanzeigen.de durchsuchen und eigene Anzeigen veröffentlichen und verwalten.",
+  "long_description": "Durchsucht Anzeigen auf kleinanzeigen.de nach Stichwort, Ort, Umkreis, Preis und Kategorie und liest vollständige Anzeigen. Mit installiertem kleinanzeigen-bot bereitest du Anzeigen aus deinen Fotos vor und kannst sie in deinem Konto veröffentlichen, aktualisieren, reservieren, verlängern oder löschen. Öffentliche und zerstörende Aktionen fragen vorher nach.",
   "author": {
     "name": "Jonathan Hornung",
     "url": "https://github.com/JohnnyTheTank"
@@ -36,40 +36,40 @@
   "user_config": {
     "username": {
       "type": "string",
-      "title": "Kleinanzeigen e-mail",
-      "description": "Only needed to publish and manage your own ads.",
+      "title": "Kleinanzeigen-E-Mail",
+      "description": "Nur nötig, um eigene Anzeigen zu veröffentlichen und zu verwalten.",
       "required": false
     },
     "password": {
       "type": "string",
-      "title": "Kleinanzeigen password",
-      "description": "Only needed to publish and manage your own ads.",
+      "title": "Kleinanzeigen-Passwort",
+      "description": "Nur nötig, um eigene Anzeigen zu veröffentlichen und zu verwalten.",
       "sensitive": true,
       "required": false
     },
     "bot_path": {
       "type": "file",
-      "title": "kleinanzeigen-bot executable",
-      "description": "Leave empty when kleinanzeigen-bot is on PATH.",
+      "title": "Programmdatei von kleinanzeigen-bot",
+      "description": "Leer lassen, wenn kleinanzeigen-bot im PATH liegt.",
       "required": false
     },
     "upload_dir": {
       "type": "directory",
-      "title": "Photo folder",
-      "description": "Folder whose images may be used in ads.",
+      "title": "Fotoordner",
+      "description": "Ordner, dessen Bilder in Anzeigen verwendet werden dürfen.",
       "required": false
     },
     "read_only": {
       "type": "boolean",
-      "title": "Read-only mode",
-      "description": "Only search and read; no publishing or changes.",
+      "title": "Nur lesen",
+      "description": "Nur suchen und lesen; nichts veröffentlichen oder ändern.",
       "default": false,
       "required": false
     },
     "confirmation": {
       "type": "string",
-      "title": "Confirmation mode",
-      "description": "elicitation (dialog, default) or tool (use when your client declines dialogs automatically).",
+      "title": "Bestätigungsmodus",
+      "description": "elicitation (Dialog, Standard) oder tool (wenn dein Client Dialoge automatisch ablehnt).",
       "default": "elicitation",
       "required": false
     }

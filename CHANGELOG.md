@@ -1,42 +1,55 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
-[Semantic Versioning](https://semver.org/).
+Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
+[Semantic Versioning](https://semver.org/lang/de/).
+
+## [1.0.2] - 2026-11-29
+
+### Geändert
+
+- Die Dokumentation ist jetzt primär auf Deutsch: README, CHANGELOG, `.env.example`, die Beschreibungen in
+  `package.json`, `manifest.json` und `server.json`, der Hilfetext von `--help`, die Meldungen von `init` und
+  `login` sowie die Kommentare der erzeugten `config.yaml`.
+- Neu ist `README.en.md`, eine kurze englische Fassung.
+- Texte, die das Modell liest (Tool-Beschreibungen, Hinweise, Fehlermeldungen), bleiben englisch.
 
 ## [1.0.1] - 2026-11-29
 
-### Fixed
+### Behoben
 
-- `kleinanzeigen_search` no longer mixes in the suggestions Kleinanzeigen appends below the matches (wider radius
-  or looser match). `items` and `total` now agree; the suggestions are returned separately as `nearby_items`.
-- Card labels such as "Gesuch" are no longer reported as shipping. Results carry `wanted: true` for wanted ads
-  and other labels in `tags`.
+- `kleinanzeigen_search` mischt die Vorschläge, die Kleinanzeigen unter den Treffern anhängt (größerer Umkreis oder
+  ungenauere Übereinstimmung), nicht mehr unter die Treffer. `items` und `total` passen jetzt zusammen; die
+  Vorschläge kommen getrennt als `nearby_items`.
+- Kennzeichnungen auf den Ergebniskarten wie „Gesuch“ werden nicht mehr als Versandart gemeldet. Gesuche tragen
+  `wanted: true`, andere Kennzeichnungen stehen in `tags`.
 
 ## [1.0.0] - 2026-11-29
 
-First release.
+Erste Version.
 
-### Added
+### Hinzugefügt
 
-- `kleinanzeigen_search` and `kleinanzeigen_get_listing`: search kleinanzeigen.de by keyword, place and radius,
-  price, category, offer/wanted and seller type, and read full listings. Rate limited, with clear errors when
-  Kleinanzeigen's bot protection blocks a request.
-- Own ads through [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot): create, change
-  and check ad files locally; publish, re-post, save as draft, update, reserve, extend, delete and import online
-  ads; list the ads in your account; read the form fields of a category.
-- Confirmation (elicitation, or `confirm: true`) before public and destructive actions.
-- `kleinanzeigen-mcp-v2 login` and `init` commands, and `kleinanzeigen_check_setup`.
-- Resources (ad field guide, local ads) and prompts (`find_deal`, `create_ad`).
-- MCP 2026-07-28 with fallback for 2025-era clients.
-- Detection of the commands the installed kleinanzeigen-bot offers: tools whose command is missing (`draft` and
-  `fields` are not in the 2026-11-15 `latest` release) fail with a clear hint to install a newer bot, and
-  `kleinanzeigen_check_setup` lists them.
-- `KLEINANZEIGEN_CONFIRMATION=tool` for clients that decline the confirmation dialog automatically: no dialog,
-  `confirm: true` plus the client's tool approval. A declined dialog now says so and points to the setting.
-- A clear hint when a category needs one more selection (e.g. `210/217` → `210/217/herren`), naming the allowed
-  sub-paths.
+- `kleinanzeigen_search` und `kleinanzeigen_get_listing`: kleinanzeigen.de nach Stichwort, Ort und Umkreis, Preis,
+  Kategorie, Angebot/Gesuch und Anbieterart durchsuchen und vollständige Anzeigen lesen. Gedrosselt, mit klaren
+  Fehlermeldungen, wenn der Bot-Schutz von Kleinanzeigen eine Anfrage sperrt.
+- Eigene Anzeigen über [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot):
+  Anzeigendateien lokal anlegen, ändern und prüfen; Online-Anzeigen veröffentlichen, neu einstellen, als Entwurf
+  speichern, aktualisieren, reservieren, verlängern, löschen und importieren; die Anzeigen im Konto auflisten; die
+  Formularfelder einer Kategorie auslesen.
+- Bestätigung (Elicitation oder `confirm: true`) vor öffentlichen und zerstörenden Aktionen.
+- Die Befehle `kleinanzeigen-mcp-v2 login` und `init` sowie `kleinanzeigen_check_setup`.
+- Ressourcen (Leitfaden für Anzeigenfelder, lokale Anzeigen) und Prompts (`find_deal`, `create_ad`).
+- MCP 2026-07-28 mit Rückfall für Clients nach 2025er-Spezifikation.
+- Erkennung der Befehle, die der installierte kleinanzeigen-bot kennt: Tools, deren Befehl fehlt (`draft` und
+  `fields` sind nicht im Release `latest` vom 15.11.2026), scheitern mit einem klaren Hinweis auf eine neuere
+  Bot-Version, und `kleinanzeigen_check_setup` listet sie auf.
+- `KLEINANZEIGEN_CONFIRMATION=tool` für Clients, die den Bestätigungsdialog automatisch ablehnen: kein Dialog,
+  stattdessen `confirm: true` plus die Tool-Freigabe des Clients. Ein abgelehnter Dialog weist jetzt auf diese
+  Einstellung hin.
+- Ein klarer Hinweis, wenn eine Kategorie noch eine Auswahl braucht (z. B. `210/217` → `210/217/herren`), mit den
+  erlaubten Unterpfaden.
 
-Tested with a real account against kleinanzeigen-bot `2026+2687db6` (`latest`, 2026-11-15: sign-in, `list`,
-`verify`, `status`) and `2026+4669aa2` (`preview`, 2026-11-29: also `fields`, `draft` and `publish` of a real ad
-with photo, category attributes and pickup location).
+Getestet mit einem echten Konto gegen kleinanzeigen-bot `2026+2687db6` (`latest`, 15.11.2026: Anmeldung, `list`,
+`verify`, `status`) und `2026+4669aa2` (`preview`, 29.11.2026: zusätzlich `fields`, `draft` und `publish` einer
+echten Anzeige mit Foto, Kategoriemerkmalen und Abholort).

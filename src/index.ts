@@ -1,34 +1,35 @@
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { INSTALL_HINT } from './bot/runner.js';
 import { ensureWorkspace, writeRunConfig } from './bot/workspace.js';
 import { type Config, ConfigError, loadConfig } from './config.js';
 import { logger } from './logger.js';
 import { SERVER_VERSION } from './server.js';
 
+const BOT_INSTALL_URL = 'https://github.com/Second-Hand-Friends/kleinanzeigen-bot#installation';
+
 const HELP = `kleinanzeigen-mcp-v2 ${SERVER_VERSION}
 
-Usage:
-  kleinanzeigen-mcp-v2            start the MCP server on stdio (what MCP clients run)
-  kleinanzeigen-mcp-v2 init       create the workspace (config.yaml, ads/) and print its location
-  kleinanzeigen-mcp-v2 login      sign in to Kleinanzeigen once, in a visible browser window
+Aufruf:
+  kleinanzeigen-mcp-v2            startet den MCP-Server über stdio (das ruft dein MCP-Client auf)
+  kleinanzeigen-mcp-v2 init       legt den Arbeitsordner an (config.yaml, ads/) und zeigt, wo er liegt
+  kleinanzeigen-mcp-v2 login      einmalige Anmeldung bei Kleinanzeigen in einem sichtbaren Browserfenster
 
-  --version, -v     print the version
-  --help, -h        show this help
+  --version, -v     zeigt die Version
+  --help, -h        zeigt diese Hilfe
 
-Configuration is read from environment variables; see .env.example.`;
+Die Konfiguration kommt aus Umgebungsvariablen, siehe .env.example und README.md.`;
 
 /** Runs kleinanzeigen-bot's interactive login in this terminal, with the workspace's browser profile. */
 async function login(config: Config): Promise<number> {
   if (!process.stdin.isTTY) {
-    console.error('kleinanzeigen-mcp-v2 login needs an interactive terminal.');
+    console.error('kleinanzeigen-mcp-v2 login braucht ein interaktives Terminal.');
     return 1;
   }
   const ws = await ensureWorkspace(config);
   const runConfig = await writeRunConfig(config, { headless: false });
-  console.log(`Workspace: ${ws.dir}`);
-  console.log('A browser window opens. Sign in to Kleinanzeigen there (including SMS code or CAPTCHA),');
-  console.log('then come back here and press ENTER.\n');
+  console.log(`Arbeitsordner: ${ws.dir}`);
+  console.log('Es öffnet sich ein Browserfenster. Melde dich dort bei Kleinanzeigen an (inklusive SMS-Code');
+  console.log('oder CAPTCHA), komm dann hierher zurück und drück ENTER.\n');
   return new Promise((resolve) => {
     const child = spawn(
       config.botPath,
@@ -38,7 +39,7 @@ async function login(config: Config): Promise<number> {
     child.on('error', (err: NodeJS.ErrnoException) => {
       console.error(
         err.code === 'ENOENT'
-          ? `kleinanzeigen-bot was not found at "${config.botPath}". ${INSTALL_HINT}`
+          ? `kleinanzeigen-bot wurde unter "${config.botPath}" nicht gefunden. Installation: ${BOT_INSTALL_URL}`
           : String(err),
       );
       resolve(1);
@@ -60,14 +61,16 @@ async function main() {
   if (values.help) return void console.log(HELP);
   if (values.version) return void console.log(SERVER_VERSION);
   if (values.transport !== 'stdio') {
-    throw new ConfigError('Only the stdio transport is supported: the bot needs a local browser and files.');
+    throw new ConfigError(
+      'Nur stdio wird unterstützt: Der Bot braucht einen lokalen Browser und lokale Dateien.',
+    );
   }
   const config = loadConfig();
   const command = positionals[0];
   if (command === 'init') {
     const ws = await ensureWorkspace(config);
     console.log(
-      `${ws.created ? 'Created' : 'Found'} workspace ${ws.dir}\nConfig: ${ws.configFile}\nAds:    ${ws.adsDir}`,
+      `Arbeitsordner ${ws.created ? 'angelegt' : 'vorhanden'}: ${ws.dir}\nKonfiguration: ${ws.configFile}\nAnzeigen:      ${ws.adsDir}`,
     );
     return;
   }
@@ -75,7 +78,7 @@ async function main() {
     process.exitCode = await login(config);
     return;
   }
-  if (command !== undefined) throw new ConfigError(`Unknown command "${command}". See --help.`);
+  if (command !== undefined) throw new ConfigError(`Unbekannter Befehl "${command}". Siehe --help.`);
   const { startStdio } = await import('./transports/stdio.js');
   startStdio(config);
 }

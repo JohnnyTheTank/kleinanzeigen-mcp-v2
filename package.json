@@ -1,7 +1,7 @@
 {
   "name": "kleinanzeigen-mcp-v2",
-  "version": "1.0.1",
-  "description": "Model Context Protocol server for Kleinanzeigen.de: search listings and publish your own ads (MCP spec v2)",
+  "version": "1.0.2",
+  "description": "MCP-Server für Kleinanzeigen.de: Anzeigen suchen und eigene Anzeigen veröffentlichen (MCP-Spezifikation v2)",
   "type": "module",
   "license": "MIT",
   "author": "Jonathan Hornung (https://github.com/JohnnyTheTank)",
@@ -19,6 +19,7 @@
   "files": [
     "dist",
     "README.md",
+    "README.en.md",
     "LICENSE"
   ],
   "engines": {
@@ -59,7 +60,10 @@
     "kleinanzeigen",
     "ebay-kleinanzeigen",
     "classifieds",
-    "mcp-server"
+    "mcp-server",
+    "verkaufen",
+    "gebraucht",
+    "anzeigen"
   ],
   "mcpName": "io.github.JohnnyTheTank/kleinanzeigen-mcp-v2"
 }

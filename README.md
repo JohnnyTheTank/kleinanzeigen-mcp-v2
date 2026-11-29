@@ -1,4 +1,4 @@
-# Kleinanzeigen MCP Server — Search and Sell on Kleinanzeigen.de with AI Assistants
+# Kleinanzeigen MCP Server – Suchen und Verkaufen auf Kleinanzeigen.de mit KI-Assistenten
 
 [![npm version](https://img.shields.io/npm/v/kleinanzeigen-mcp-v2?color=CB3837&logo=npm)](https://www.npmjs.com/package/kleinanzeigen-mcp-v2)
 [![MCP 2026-07-28](https://img.shields.io/badge/MCP-2026--07--28-1C1917)](https://modelcontextprotocol.io/specification/2026-07-28)
@@ -7,55 +7,59 @@
 [![CI](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/actions/workflows/ci.yml)
 [![MIT licensed](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-## ❌ Without Kleinanzeigen MCP
+🇬🇧 English version: [README.en.md](./README.en.md)
 
-- ❌ The assistant cannot see what is offered near you right now, or what comparable items really sell for
-- ❌ You open listing after listing to compare condition, shipping and seller
-- ❌ You type every ad into the Kleinanzeigen form by hand, then do it again to republish or extend it
+## ❌ Ohne Kleinanzeigen MCP
 
-## ✅ With Kleinanzeigen MCP
+- ❌ Der Assistent sieht nicht, was gerade in deiner Nähe angeboten wird oder was Vergleichbares wirklich kostet
+- ❌ Du öffnest Anzeige um Anzeige, um Zustand, Versand und Verkäufer zu vergleichen
+- ❌ Du tippst jede Anzeige von Hand ins Kleinanzeigen-Formular und wiederholst das zum Neueinstellen oder Verlängern
 
-The assistant searches Kleinanzeigen live and manages the ads in your own account.
+## ✅ Mit Kleinanzeigen MCP
+
+Der Assistent durchsucht Kleinanzeigen live und verwaltet die Anzeigen in deinem eigenen Konto.
 
 ```txt
-Find a 28" Gazelle women's bike within 20 km of 10115 for at most 300 €, compare the 5 best offers.
+Finde ein Gazelle-Damenrad 28 Zoll im Umkreis von 20 km um 10115 für höchstens 300 € und vergleiche die 5 besten Angebote.
 ```
 
 ```txt
-I want to sell my Bosch PSR 18 drill (2 batteries, case, used twice). Check prices nearby, write the ad
-from the photos in ~/Pictures/verkaufen and publish it after I approve.
+Ich möchte meinen Bosch PSR 18 verkaufen (2 Akkus, Koffer, zweimal benutzt). Prüf die Preise in der Nähe, schreib
+die Anzeige mit den Fotos aus ~/Pictures/verkaufen und veröffentliche sie, nachdem ich zugestimmt habe.
 ```
 
 ```txt
-Which of my ads expire this week? Extend them and mark the sofa as reserved.
+Welche meiner Anzeigen laufen diese Woche ab? Verlängere sie und markiere das Sofa als reserviert.
 ```
 
-Two parts work together:
+Zwei Teile arbeiten zusammen:
 
-- **Search** reads the public search and listing pages of kleinanzeigen.de directly. No account, no extra software.
-- **Your ads** are files in a local workspace. Publishing, updating, deleting, reserving, extending and importing
-  are done by [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot), which drives a
-  browser signed in to your account. This server writes the ad files, starts the bot and reports the result.
+- **Die Suche** liest die öffentlichen Such- und Anzeigenseiten von kleinanzeigen.de direkt. Kein Konto, keine
+  zusätzliche Software.
+- **Deine Anzeigen** sind Dateien in einem lokalen Arbeitsordner. Veröffentlichen, Aktualisieren, Löschen,
+  Reservieren, Verlängern und Importieren übernimmt
+  [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot). Er steuert einen Browser, der in
+  deinem Konto angemeldet ist. Dieser Server schreibt die Anzeigendateien, startet den Bot und meldet das Ergebnis.
 
 ## 🚀 Installation
 
 > [!NOTE]
-> **Searching works right away.** For your own ads you also need
-> [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot#installation) and a Chromium
-> based browser (Chrome, Chromium or Edge).
+> **Die Suche funktioniert sofort.** Für eigene Anzeigen brauchst du zusätzlich
+> [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot#installation) und einen
+> Chromium-basierten Browser (Chrome, Chromium oder Edge).
 
-### 1. Add the server to your client
+### 1. Server im Client eintragen
 
-The server is published on npm as [`kleinanzeigen-mcp-v2`](https://www.npmjs.com/package/kleinanzeigen-mcp-v2)
-and runs with `npx` (Node.js 22 or later).
+Der Server ist auf npm als [`kleinanzeigen-mcp-v2`](https://www.npmjs.com/package/kleinanzeigen-mcp-v2)
+veröffentlicht und läuft mit `npx` (Node.js 22 oder neuer).
 
 <details>
 <summary><b>Claude Code</b></summary>
 
 ```bash
 claude mcp add kleinanzeigen \
-  --env KLEINANZEIGEN_BOT_USERNAME=you@example.com \
-  --env KLEINANZEIGEN_BOT_PASSWORD=your-password \
+  --env KLEINANZEIGEN_BOT_USERNAME=du@example.com \
+  --env KLEINANZEIGEN_BOT_PASSWORD=dein-passwort \
   --env KLEINANZEIGEN_UPLOAD_DIRS=$HOME/Pictures/verkaufen \
   -- npx -y kleinanzeigen-mcp-v2
 ```
@@ -65,7 +69,7 @@ claude mcp add kleinanzeigen \
 <details>
 <summary><b>Claude Desktop</b></summary>
 
-Add this to `claude_desktop_config.json` (Settings → Developer → Edit Config):
+Trag das in `claude_desktop_config.json` ein (Einstellungen → Entwickler → Konfiguration bearbeiten):
 
 ```json
 {
@@ -74,34 +78,36 @@ Add this to `claude_desktop_config.json` (Settings → Developer → Edit Config
       "command": "npx",
       "args": ["-y", "kleinanzeigen-mcp-v2"],
       "env": {
-        "KLEINANZEIGEN_BOT_USERNAME": "you@example.com",
-        "KLEINANZEIGEN_BOT_PASSWORD": "your-password",
-        "KLEINANZEIGEN_UPLOAD_DIRS": "/Users/you/Pictures/verkaufen"
+        "KLEINANZEIGEN_BOT_USERNAME": "du@example.com",
+        "KLEINANZEIGEN_BOT_PASSWORD": "dein-passwort",
+        "KLEINANZEIGEN_UPLOAD_DIRS": "/Users/du/Pictures/verkaufen"
       }
     }
   }
 }
 ```
 
-As an alternative, `npm run pack:mcpb` builds a one-click `.mcpb` bundle that asks for these values on install.
+Alternativ baut `npm run pack:mcpb` ein `.mcpb`-Paket zur Ein-Klick-Installation, das diese Werte bei der
+Installation abfragt.
 
 </details>
 
 <details>
-<summary><b>Cursor / VS Code / others</b></summary>
+<summary><b>Cursor / VS Code / andere</b></summary>
 
-Any client that starts stdio servers works: command `npx`, arguments `-y kleinanzeigen-mcp-v2`, and the
-environment variables from [Configuration](#️-configuration).
+Jeder Client, der stdio-Server startet, funktioniert: Befehl `npx`, Argumente `-y kleinanzeigen-mcp-v2` und die
+Umgebungsvariablen aus der [Konfiguration](#️-konfiguration).
 
 </details>
 
-For search only, leave out the `KLEINANZEIGEN_BOT_*` variables, or set `KLEINANZEIGEN_READ_ONLY=true`.
+Nur zum Suchen lässt du die `KLEINANZEIGEN_BOT_*`-Variablen weg oder setzt `KLEINANZEIGEN_READ_ONLY=true`.
 
-### 2. Install kleinanzeigen-bot (for your own ads)
+### 2. kleinanzeigen-bot installieren (für eigene Anzeigen)
 
-Download the release binary for your system from the
-[kleinanzeigen-bot releases](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases/tag/latest)
-and put it on your `PATH`, or point `KLEINANZEIGEN_BOT_PATH` to it. Example for macOS on Apple silicon:
+Lade die fertige Programmdatei für dein System von den
+[kleinanzeigen-bot-Releases](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases/tag/latest) herunter
+und leg sie in einen Ordner in deinem `PATH`, oder setz `KLEINANZEIGEN_BOT_PATH` auf sie. Beispiel für macOS mit
+Apple-Chip:
 
 ```bash
 curl -L -o ~/.local/bin/kleinanzeigen-bot https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases/download/latest/kleinanzeigen-bot-darwin-arm64
@@ -111,193 +117,205 @@ curl -L -o ~/.local/bin/kleinanzeigen-bot https://github.com/Second-Hand-Friends
 chmod 755 ~/.local/bin/kleinanzeigen-bot
 ```
 
-Check the asset names on the release page; they follow `kleinanzeigen-bot-<os>-<arch>`.
+Die Dateinamen auf der Release-Seite folgen dem Muster `kleinanzeigen-bot-<os>-<arch>`.
 
 > [!IMPORTANT]
-> The `latest` release of 2026-11-15 has no `draft` and `fields` commands, so `kleinanzeigen_save_drafts` and
-> `kleinanzeigen_get_category_fields` need the
-> [`preview` release](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases/tag/preview) (same asset
-> names, replace `latest` with `preview` in the URL). All other tools work with `latest`.
-> `kleinanzeigen_check_setup` lists the tools your installed bot cannot run.
+> Das Release `latest` vom 15.11.2026 hat die Befehle `draft` und `fields` noch nicht. Für
+> `kleinanzeigen_save_drafts` und `kleinanzeigen_get_category_fields` brauchst du das Release
+> [`preview`](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases/tag/preview) (gleiche Dateinamen,
+> in der URL `latest` durch `preview` ersetzen). Alle anderen Tools funktionieren mit `latest`.
+> `kleinanzeigen_check_setup` zeigt, welche Tools dein installierter Bot nicht ausführen kann.
 
-### 3. Sign in once
+### 3. Einmal anmelden
 
-Kleinanzeigen asks for an SMS or e-mail code, and sometimes a CAPTCHA, the first time a browser signs in. Do
-that once in a terminal, with the same environment as your MCP server:
+Wenn sich ein Browser zum ersten Mal anmeldet, verlangt Kleinanzeigen einen Code per SMS oder E-Mail, manchmal auch
+ein CAPTCHA. Das erledigst du einmal im Terminal, mit denselben Umgebungsvariablen wie dein MCP-Server:
 
 ```bash
-KLEINANZEIGEN_BOT_USERNAME=you@example.com KLEINANZEIGEN_BOT_PASSWORD=your-password npx -y kleinanzeigen-mcp-v2 login
+KLEINANZEIGEN_BOT_USERNAME=du@example.com KLEINANZEIGEN_BOT_PASSWORD=dein-passwort npx -y kleinanzeigen-mcp-v2 login
 ```
 
-A browser window opens. Finish the sign-in there, then press ENTER in the terminal. The session is stored in the
-workspace's browser profile (`~/Kleinanzeigen/.browser-profile`), so later runs work in the background
-(headless). If Kleinanzeigen asks again later, the tools say so and you run `login` again.
+Es öffnet sich ein Browserfenster. Schließ dort die Anmeldung ab und drück dann im Terminal ENTER. Die Sitzung wird
+im Browserprofil des Arbeitsordners gespeichert (`~/Kleinanzeigen/.browser-profile`), spätere Läufe arbeiten deshalb
+im Hintergrund (headless). Fragt Kleinanzeigen später erneut nach, sagen die Tools das, und du führst `login`
+noch einmal aus.
 
-Ask your assistant to run `kleinanzeigen_check_setup` to confirm everything is in place.
+Lass deinen Assistenten `kleinanzeigen_check_setup` aufrufen, um zu prüfen, ob alles eingerichtet ist.
 
-## 💡 Important Tips
+## 💡 Wichtige Tipps
 
-### Set your contact data once
+### Kontaktdaten einmal hinterlegen
 
-The postcode decides where your ads are shown. Fill in `ad_defaults.contact` in `~/Kleinanzeigen/config.yaml`
-(created on first use, or with `npx -y kleinanzeigen-mcp-v2 init`), or pass `contact` with every ad.
+Die Postleitzahl bestimmt, wo deine Anzeigen erscheinen. Trag `ad_defaults.contact` in `~/Kleinanzeigen/config.yaml`
+ein (die Datei entsteht beim ersten Aufruf oder mit `npx -y kleinanzeigen-mcp-v2 init`), oder gib `contact` bei
+jeder Anzeige mit.
 
-### Public actions ask first
+### Öffentliche Aktionen fragen vorher
 
-Publishing, updating and deleting online ads, and deleting local ad files, always need your confirmation:
+Veröffentlichen, Aktualisieren und Löschen von Online-Anzeigen sowie das Löschen lokaler Anzeigendateien brauchen
+immer deine Bestätigung:
 
-- If your client supports elicitation, it shows a confirmation dialog.
-- Otherwise the tool refuses until the model passes `confirm: true`, which it should do only after you approve.
+- Unterstützt dein Client Bestätigungsdialoge (Elicitation), zeigt er einen Dialog.
+- Sonst verweigert das Tool die Aktion, bis das Modell `confirm: true` mitgibt. Das soll es erst tun, nachdem du
+  zugestimmt hast.
 
-Some clients advertise confirmation dialogs but answer them with an automatic "decline", so the action never
-runs. If a publish fails with "The confirmation dialog was declined" although you saw no dialog, set
-`KLEINANZEIGEN_CONFIRMATION=tool`. The server then shows no dialog and requires `confirm: true`; your client's
-own tool approval (for example Claude Code's permission prompt for `kleinanzeigen_publish_ads`) is the checkpoint.
+Manche Clients geben an, Bestätigungsdialoge zu unterstützen, lehnen sie aber automatisch ab, sodass die Aktion nie
+läuft. Scheitert das Veröffentlichen mit „The confirmation dialog was declined“, obwohl du keinen Dialog gesehen
+hast, setz `KLEINANZEIGEN_CONFIRMATION=tool`. Dann zeigt der Server keinen Dialog und verlangt `confirm: true`. Die
+Kontrolle übernimmt die Tool-Freigabe deines Clients, zum Beispiel die Berechtigungsabfrage von Claude Code für
+`kleinanzeigen_publish_ads`.
 
-Drafts (`kleinanzeigen_save_drafts`) are private, so you can review an ad in your account before it goes live.
+Entwürfe (`kleinanzeigen_save_drafts`) sind privat. So kannst du eine Anzeige in deinem Konto prüfen, bevor sie
+online geht.
 
-### Search politely
+### Rücksichtsvoll suchen
 
-The server waits at least one second between requests to kleinanzeigen.de and identifies itself with an honest
-User-Agent. Too many requests lead to blocks; the tools then return a clear error. Prefer one well-filtered
-search over many broad ones.
+Der Server wartet zwischen zwei Anfragen an kleinanzeigen.de mindestens eine Sekunde und meldet sich mit einem
+ehrlichen User-Agent. Zu viele Anfragen führen zu Sperren, die Tools melden das dann klar. Eine gut gefilterte Suche
+ist besser als viele breite.
 
-### Add a rule
+### Regel hinzufügen
 
 ```txt
-When I ask about buying or selling second-hand items in Germany, use the kleinanzeigen tools.
-Before publishing anything, show me title, description, price and photos.
+Wenn ich nach Kaufen oder Verkaufen von Gebrauchtem in Deutschland frage, nutze die kleinanzeigen-Tools.
+Zeig mir Titel, Beschreibung, Preis und Fotos, bevor du etwas veröffentlichst.
 ```
 
-## 🛠️ Available Tools
+## 🛠️ Verfügbare Tools
 
-### Search (no account needed)
+### Suche (ohne Konto)
 
-| Tool | What it does |
+| Tool | Was es macht |
 |---|---|
-| `kleinanzeigen_search` | Keywords, place + radius, price range, category, offer/wanted, private/commercial, sorting, pages of 25 |
-| `kleinanzeigen_get_listing` | Full listing by id or URL: description, attributes, all images, shipping, location, public seller info |
+| `kleinanzeigen_search` | Stichwörter, Ort + Umkreis, Preisspanne, Kategorie, Angebot/Gesuch, privat/gewerblich, Sortierung, Seiten mit 25 Treffern. Vorschläge außerhalb der Suche kommen getrennt als `nearby_items`. |
+| `kleinanzeigen_get_listing` | Vollständige Anzeige per ID oder URL: Beschreibung, Merkmale, alle Bilder, Versand, Ort, öffentliche Verkäuferinfos |
 
-### Your ads
+### Deine Anzeigen
 
-| Tool | What it does |
+| Tool | Was es macht |
 |---|---|
-| `kleinanzeigen_list_local_ads` | Ads in the workspace, with online id and the bot's status (draft, changed, due, …) |
-| `kleinanzeigen_verify_ads` | Offline check of `config.yaml` and the ad files |
-| `kleinanzeigen_list_my_ads` | Ads in your Kleinanzeigen account: id, title, status, expiry |
-| `kleinanzeigen_get_category_fields` | Form fields of a category, including `special_attributes` keys and values |
-| `kleinanzeigen_create_ad` | Writes a new ad file and copies its images (local only) |
-| `kleinanzeigen_update_ad` | Changes fields of a local ad file |
-| `kleinanzeigen_delete_local_ad` | Removes an ad folder from the workspace (asks first) |
-| `kleinanzeigen_publish_ads` | Publishes ads, or re-posts them with `republish: true` (asks first) |
-| `kleinanzeigen_save_drafts` | Saves new ads as private drafts in your account |
-| `kleinanzeigen_update_online_ads` | Applies local changes to online ads in place (asks first) |
-| `kleinanzeigen_set_ads_reserved` | Marks ads as reserved, or active again |
-| `kleinanzeigen_extend_ads` | Extends ads that expire within 8 days |
-| `kleinanzeigen_delete_online_ads` | Deletes ads from your account (asks first) |
-| `kleinanzeigen_import_online_ads` | Downloads ads from your account into the workspace |
-| `kleinanzeigen_check_setup` | Bot found? Workspace, credentials, browser session, next steps |
+| `kleinanzeigen_list_local_ads` | Anzeigen im Arbeitsordner, mit Online-ID und Status laut Bot (draft, changed, due, …) |
+| `kleinanzeigen_verify_ads` | Offline-Prüfung von `config.yaml` und den Anzeigendateien |
+| `kleinanzeigen_list_my_ads` | Anzeigen in deinem Kleinanzeigen-Konto: ID, Titel, Status, Ablaufdatum |
+| `kleinanzeigen_get_category_fields` | Formularfelder einer Kategorie, inklusive Schlüssel und Werte für `special_attributes` |
+| `kleinanzeigen_create_ad` | Legt eine neue Anzeigendatei an und kopiert die Bilder (nur lokal) |
+| `kleinanzeigen_update_ad` | Ändert Felder einer lokalen Anzeigendatei |
+| `kleinanzeigen_delete_local_ad` | Entfernt einen Anzeigenordner aus dem Arbeitsordner (fragt vorher) |
+| `kleinanzeigen_publish_ads` | Veröffentlicht Anzeigen oder stellt sie mit `republish: true` neu ein (fragt vorher) |
+| `kleinanzeigen_save_drafts` | Speichert neue Anzeigen als private Entwürfe in deinem Konto |
+| `kleinanzeigen_update_online_ads` | Überträgt lokale Änderungen auf die Online-Anzeigen, ohne sie neu einzustellen (fragt vorher) |
+| `kleinanzeigen_set_ads_reserved` | Markiert Anzeigen als reserviert oder wieder als aktiv |
+| `kleinanzeigen_extend_ads` | Verlängert Anzeigen, die innerhalb von 8 Tagen ablaufen |
+| `kleinanzeigen_delete_online_ads` | Löscht Anzeigen aus deinem Konto (fragt vorher) |
+| `kleinanzeigen_import_online_ads` | Lädt Anzeigen aus deinem Konto in den Arbeitsordner |
+| `kleinanzeigen_check_setup` | Bot gefunden? Arbeitsordner, Zugangsdaten, Browser-Sitzung, nächste Schritte |
 
-With `KLEINANZEIGEN_READ_ONLY=true` only the read tools are registered.
+Mit `KLEINANZEIGEN_READ_ONLY=true` werden nur die lesenden Tools registriert.
 
-### Resources & prompts
+### Ressourcen und Prompts
 
-- `kleinanzeigen://guide/ad-fields`: how to fill in every ad field, with allowed values
-- `kleinanzeigen://local-ad/{name}`: a local ad as JSON (listable)
-- Prompts `find_deal` (search and compare) and `create_ad` (price research, write, publish)
+- `kleinanzeigen://guide/ad-fields`: wie jedes Anzeigenfeld ausgefüllt wird, mit erlaubten Werten
+- `kleinanzeigen://local-ad/{name}`: eine lokale Anzeige als JSON (auflistbar)
+- Prompts `find_deal` (suchen und vergleichen) und `create_ad` (Preise recherchieren, schreiben, veröffentlichen)
 
-## ⚙️ Configuration
+Die Texte, die das Modell liest (Tool-Beschreibungen, Hinweise, Fehlermeldungen), sind englisch. Das ändert nichts
+daran, dass der Assistent mit dir Deutsch spricht und deutsche Anzeigen schreibt.
 
-| Variable | Default | Meaning |
+## ⚙️ Konfiguration
+
+| Variable | Standard | Bedeutung |
 |---|---|---|
-| `KLEINANZEIGEN_BOT_USERNAME` / `KLEINANZEIGEN_BOT_PASSWORD` | – | Your Kleinanzeigen login, read by the bot through `config.yaml` |
-| `KLEINANZEIGEN_WORKSPACE` | `~/Kleinanzeigen` | `config.yaml`, `ads/` and the browser profile |
-| `KLEINANZEIGEN_BOT_PATH` | `kleinanzeigen-bot` on `PATH` | The bot executable |
-| `KLEINANZEIGEN_UPLOAD_DIRS` | – | Comma-separated folders whose images may be used in ads |
-| `KLEINANZEIGEN_READ_ONLY` | `false` | Register only read tools |
-| `KLEINANZEIGEN_HEADLESS` | `true` | `false` shows the bot's browser window |
-| `KLEINANZEIGEN_CONFIRMATION` | `elicitation` | `tool` skips the server's confirmation dialog and requires `confirm: true` |
-| `KLEINANZEIGEN_BOT_TIMEOUT_MS` | `600000` | Limit for one bot run |
-| `KLEINANZEIGEN_TIMEOUT_MS` | `20000` | Limit for one kleinanzeigen.de page request |
-| `KLEINANZEIGEN_MIN_INTERVAL_MS` | `1000` | Minimum pause between page requests |
-| `LOG_LEVEL` | `info` | Logs go to stderr |
+| `KLEINANZEIGEN_BOT_USERNAME` / `KLEINANZEIGEN_BOT_PASSWORD` | – | Dein Kleinanzeigen-Login, liest der Bot über `config.yaml` |
+| `KLEINANZEIGEN_WORKSPACE` | `~/Kleinanzeigen` | `config.yaml`, `ads/` und das Browserprofil |
+| `KLEINANZEIGEN_BOT_PATH` | `kleinanzeigen-bot` im `PATH` | Die Programmdatei des Bots |
+| `KLEINANZEIGEN_UPLOAD_DIRS` | – | Kommagetrennte Ordner, deren Bilder in Anzeigen verwendet werden dürfen |
+| `KLEINANZEIGEN_READ_ONLY` | `false` | Nur lesende Tools registrieren |
+| `KLEINANZEIGEN_HEADLESS` | `true` | `false` zeigt das Browserfenster des Bots |
+| `KLEINANZEIGEN_CONFIRMATION` | `elicitation` | `tool` lässt den Bestätigungsdialog des Servers weg und verlangt `confirm: true` |
+| `KLEINANZEIGEN_BOT_TIMEOUT_MS` | `600000` | Zeitlimit für einen Bot-Lauf |
+| `KLEINANZEIGEN_TIMEOUT_MS` | `20000` | Zeitlimit für eine Seitenanfrage an kleinanzeigen.de |
+| `KLEINANZEIGEN_MIN_INTERVAL_MS` | `1000` | Mindestpause zwischen zwei Seitenanfragen |
+| `LOG_LEVEL` | `info` | Logs gehen nach stderr |
 
-The workspace layout:
+Aufbau des Arbeitsordners:
 
 ```txt
 ~/Kleinanzeigen/
-├── config.yaml                    kleinanzeigen-bot configuration (yours to edit, never overwritten)
-├── .kleinanzeigen-mcp-run.yaml    derived per run (scope and headless switch)
-├── .browser-profile/              signed-in browser session
+├── config.yaml                    Konfiguration von kleinanzeigen-bot (darfst du bearbeiten, wird nie überschrieben)
+├── .kleinanzeigen-mcp-run.yaml    pro Lauf abgeleitet (Auswahl der Anzeigen, headless)
+├── .browser-profile/              angemeldete Browser-Sitzung
 └── ads/
     └── damenrad-28-zoll/
         ├── ad_damenrad-28-zoll.yaml
         └── images/01-front.jpg
 ```
 
-The ad files are plain kleinanzeigen-bot files, so you can also run the bot yourself in that folder.
+Die Anzeigendateien sind normale kleinanzeigen-bot-Dateien. Du kannst den Bot in diesem Ordner also auch selbst
+ausführen.
 
-## 📐 MCP 2026-07-28 Compliance
+## 📐 MCP-2026-07-28-Konformität
 
-- **Protocol negotiation:** `server/discover` and the per-request `_meta` envelope are handled by the SDK
-  (`@modelcontextprotocol/server` v2). 2025-era clients fall back to `initialize` and are served from the same code.
-- **Multi-round-trip requests (MRTR):** confirmations return `input_required` with an embedded elicitation. On
-  2025-era connections the SDK turns that into an `elicitation/create` request.
-- **Structured output:** every tool has an `outputSchema` and returns matching `structuredContent`.
-- **Progress:** long bot runs send `notifications/progress` when the client passes a progress token.
-- **Cache hints** on `tools/list`, `prompts/list`, resource templates, `server/discover` and resource reads.
-- **Deterministic tool order** and **no deprecated features** (logs go to stderr, no sampling or roots).
+- **Protokoll-Aushandlung:** `server/discover` und der `_meta`-Umschlag pro Anfrage laufen über das SDK
+  (`@modelcontextprotocol/server` v2). Clients aus 2025 fallen auf `initialize` zurück und werden vom selben Code
+  bedient.
+- **Mehrstufige Anfragen (MRTR):** Bestätigungen liefern `input_required` mit eingebetteter Elicitation. Bei
+  Verbindungen nach 2025er-Spezifikation macht das SDK daraus eine `elicitation/create`-Anfrage.
+- **Strukturierte Ausgabe:** Jedes Tool hat ein `outputSchema` und liefert passenden `structuredContent`.
+- **Fortschritt:** Lange Bot-Läufe senden `notifications/progress`, wenn der Client ein Progress-Token mitschickt.
+- **Cache-Hinweise** für `tools/list`, `prompts/list`, Ressourcen-Vorlagen, `server/discover` und Ressourcen-Abrufe.
+- **Feste Reihenfolge der Tools** und **keine veralteten Funktionen** (Logs nach stderr, kein Sampling, keine Roots).
 
-## 🔒 Security
+## 🔒 Sicherheit
 
-- **Credentials** stay in your MCP configuration and the bot's environment. The model never sees or types them,
-  and the server never logs them. The sign-in itself happens in the bot's browser.
-- **Confirmation** for public and destructive actions (see [Important Tips](#public-actions-ask-first)).
-- **Local files:** images are only read from `KLEINANZEIGEN_UPLOAD_DIRS`, never from hidden folders, symlinks are
-  resolved first, and only JPG/PNG/WebP up to 20 MB are accepted.
-- **Page requests** go to kleinanzeigen.de only, never carry cookies, and are rate limited.
-- **Bot runs** are serialized, time limited, cancellable, get no stdin and run with the workspace as working
-  directory. The workspace is created with mode `0700`.
-- **stdio only:** the server needs your local browser profile and files, so there is no HTTP mode.
+- **Zugangsdaten** bleiben in deiner MCP-Konfiguration und der Umgebung des Bots. Das Modell sieht oder tippt sie
+  nie, und der Server schreibt sie nie ins Log. Die Anmeldung selbst passiert im Browser des Bots.
+- **Bestätigung** für öffentliche und zerstörende Aktionen (siehe [Wichtige Tipps](#öffentliche-aktionen-fragen-vorher)).
+- **Lokale Dateien:** Bilder werden nur aus `KLEINANZEIGEN_UPLOAD_DIRS` gelesen, nie aus versteckten Ordnern.
+  Symlinks werden vorher aufgelöst, und nur JPG, PNG und WebP bis 20 MB werden angenommen.
+- **Seitenanfragen** gehen nur an kleinanzeigen.de, senden nie Cookies mit und sind gedrosselt.
+- **Bot-Läufe** laufen nacheinander, mit Zeitlimit, abbrechbar, ohne Eingabe (stdin) und mit dem Arbeitsordner als
+  Arbeitsverzeichnis. Der Arbeitsordner wird mit den Rechten `0700` angelegt.
+- **Nur stdio:** Der Server braucht dein lokales Browserprofil und deine Dateien, deshalb gibt es keinen HTTP-Modus.
 
-## 🧑‍💻 Development
+## 🧑‍💻 Entwicklung
 
 ```bash
-npm run dev          # stdio via tsx
-npm test             # vitest: parsers, all tools against a fake bot, both protocol eras
+npm run dev          # stdio über tsx
+npm test             # vitest: Parser, alle Tools gegen einen Fake-Bot, beide Protokoll-Generationen
 npm run lint         # biome
 npm run typecheck
-npm run inspect      # MCP Inspector against dist/index.js
+npm run inspect      # MCP Inspector gegen dist/index.js
 ```
 
-The tests use synthetic HTML fixtures that mirror the live pages, and `test/helpers/fake-bot.mjs` in place of
-kleinanzeigen-bot.
+Die Tests nutzen synthetische HTML-Fixtures, die den echten Seiten nachgebaut sind, und `test/helpers/fake-bot.mjs`
+anstelle von kleinanzeigen-bot.
 
-## ⚠️ Known Limitations
+## ⚠️ Bekannte Einschränkungen
 
-- **No official API:** search reads the HTML of kleinanzeigen.de. When Kleinanzeigen changes its pages, results
-  can be incomplete until the parser is updated. Please open an issue.
-- **Bot protection:** Kleinanzeigen may block too many requests (HTTP 429/403), or sign-ins from an IP range
-  ("IP-Bereich vorübergehend gesperrt"). The tools report this; wait instead of retrying.
-- **Manual sign-in steps** (SMS or e-mail code, CAPTCHA) cannot be done through MCP. Run
-  `npx -y kleinanzeigen-mcp-v2 login` in a terminal.
-- **Output parsing:** results of bot runs are read from the bot's console output. The server always returns the
-  bot's `DONE:` line, warnings and the end of its log, so nothing is lost if a message format changes.
-- **Bot versions differ:** the server reads `kleinanzeigen-bot help` once and answers tools whose command the
-  installed bot lacks with a clear "needs a newer kleinanzeigen-bot" error instead of running it.
-- **Online actions by id** (`delete`, `reserve`, `extend`) are carried out by the bot, which matches ids against
-  your account; ads created elsewhere can be imported first with `kleinanzeigen_import_online_ads`.
+- **Keine offizielle API:** Die Suche liest das HTML von kleinanzeigen.de. Ändert Kleinanzeigen seine Seiten, können
+  Ergebnisse unvollständig sein, bis der Parser angepasst ist. Bitte eröffne dann ein Issue.
+- **Bot-Schutz:** Kleinanzeigen kann zu viele Anfragen sperren (HTTP 429/403) oder Anmeldungen aus einem IP-Bereich
+  („IP-Bereich vorübergehend gesperrt“). Die Tools melden das; warte, statt es gleich erneut zu versuchen.
+- **Manuelle Anmeldeschritte** (Code per SMS oder E-Mail, CAPTCHA) gehen nicht über MCP. Führ dafür
+  `npx -y kleinanzeigen-mcp-v2 login` im Terminal aus.
+- **Auswertung der Bot-Ausgabe:** Ergebnisse von Bot-Läufen werden aus der Konsolenausgabe des Bots gelesen. Der
+  Server liefert immer die `DONE:`-Zeile des Bots, Warnungen und das Ende des Logs mit. So geht nichts verloren, wenn
+  sich ein Meldungsformat ändert.
+- **Bot-Versionen unterscheiden sich:** Der Server liest einmal `kleinanzeigen-bot help`. Tools, deren Befehl dem
+  installierten Bot fehlt, melden klar, dass eine neuere Version nötig ist, statt ihn auszuführen.
+- **Online-Aktionen per ID** (`delete`, `reserve`, `extend`) führt der Bot aus und gleicht die IDs mit deinem Konto
+  ab. Anzeigen, die anderswo erstellt wurden, kannst du vorher mit `kleinanzeigen_import_online_ads` importieren.
 
-## Disclaimer
+## Haftungsausschluss
 
-This is an independent community project. It is not affiliated with, endorsed by or supported by Kleinanzeigen
-(Kleinanzeigen GmbH / Adevinta) or the kleinanzeigen-bot project. Automated access may conflict with the
-Kleinanzeigen terms of use and can lead to restrictions of your account. Use it in moderation, for your own
-account only, and at your own risk.
+Dies ist ein unabhängiges Community-Projekt. Es steht in keiner Verbindung zu Kleinanzeigen (Kleinanzeigen GmbH /
+Adevinta) oder dem Projekt kleinanzeigen-bot und wird von ihnen weder unterstützt noch empfohlen. Automatisierter
+Zugriff kann gegen die Nutzungsbedingungen von Kleinanzeigen verstoßen und zu Einschränkungen deines Kontos führen.
+Nutze ihn maßvoll, nur für dein eigenes Konto und auf eigenes Risiko.
 
-kleinanzeigen-bot is licensed under AGPL-3.0 and is installed and run separately; this server only starts it as
-an external program.
+kleinanzeigen-bot steht unter der AGPL-3.0 und wird separat installiert und ausgeführt; dieser Server startet ihn nur
+als externes Programm.
 
-## 📄 License
+## 📄 Lizenz
 
 [MIT](./LICENSE)

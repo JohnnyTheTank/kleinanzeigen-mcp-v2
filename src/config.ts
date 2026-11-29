@@ -84,7 +84,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = EnvSchema.safeParse(env);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
-    throw new ConfigError(`Invalid environment configuration:\n${issues}`);
+    throw new ConfigError(`Ungültige Konfiguration in den Umgebungsvariablen:\n${issues}`);
   }
   const e = parsed.data;
   const botPath = e.KLEINANZEIGEN_BOT_PATH ? expandHome(e.KLEINANZEIGEN_BOT_PATH) : 'kleinanzeigen-bot';

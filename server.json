@@ -2,56 +2,56 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.JohnnyTheTank/kleinanzeigen-mcp-v2",
   "title": "Kleinanzeigen",
-  "description": "Search Kleinanzeigen.de and publish and manage your own ads (MCP 2026-07-28).",
+  "description": "Kleinanzeigen.de durchsuchen und eigene Anzeigen veröffentlichen und verwalten (MCP 2026-07-28).",
   "repository": {
     "url": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2",
     "source": "github"
   },
   "websiteUrl": "https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "kleinanzeigen-mcp-v2",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "KLEINANZEIGEN_BOT_USERNAME",
-          "description": "Kleinanzeigen login e-mail (only needed for your own ads)",
+          "description": "Kleinanzeigen-E-Mail (nur für eigene Anzeigen)",
           "isRequired": false
         },
         {
           "name": "KLEINANZEIGEN_BOT_PASSWORD",
-          "description": "Kleinanzeigen password (only needed for your own ads)",
+          "description": "Kleinanzeigen-Passwort (nur für eigene Anzeigen)",
           "isRequired": false,
           "isSecret": true
         },
         {
           "name": "KLEINANZEIGEN_BOT_PATH",
-          "description": "Path to the kleinanzeigen-bot executable (default: on PATH)",
+          "description": "Pfad zur Programmdatei von kleinanzeigen-bot (Standard: im PATH)",
           "isRequired": false
         },
         {
           "name": "KLEINANZEIGEN_WORKSPACE",
-          "description": "Folder for config.yaml, ads and the browser profile (default ~/Kleinanzeigen)",
+          "description": "Ordner für config.yaml, Anzeigen und Browserprofil (Standard ~/Kleinanzeigen)",
           "isRequired": false
         },
         {
           "name": "KLEINANZEIGEN_UPLOAD_DIRS",
-          "description": "Comma-separated folders whose images may be used in ads",
+          "description": "Kommagetrennte Ordner, deren Bilder in Anzeigen verwendet werden dürfen",
           "isRequired": false
         },
         {
           "name": "KLEINANZEIGEN_READ_ONLY",
-          "description": "Set to true to register only read tools",
+          "description": "true registriert nur lesende Tools",
           "isRequired": false
         },
         {
           "name": "KLEINANZEIGEN_CONFIRMATION",
-          "description": "elicitation (confirmation dialog, default) or tool (confirm: true plus client tool approval)",
+          "description": "elicitation (Bestätigungsdialog, Standard) oder tool (confirm: true plus Tool-Freigabe des Clients)",
           "isRequired": false
         }
       ]
