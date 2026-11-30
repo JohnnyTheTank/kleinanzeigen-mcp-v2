@@ -6,6 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![CI](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/actions/workflows/ci.yml)
 [![MIT licensed](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![Kleinanzeigen MCP on mcprush](https://mcprush.com/badge/johnnythetank-kleinanzeigen-mcp/score.svg)](https://mcprush.com/to/johnnythetank-kleinanzeigen-mcp?ref=badge)
 
 🇬🇧 English version: [README.en.md](./README.en.md)
 
