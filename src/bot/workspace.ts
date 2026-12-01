@@ -161,6 +161,33 @@ export async function credentialValues(config: Config): Promise<string[]> {
   return [...new Set(values.filter((v): v is string => typeof v === 'string' && v.trim().length >= 4))];
 }
 
+export interface MissingCredential {
+  field: 'username' | 'password';
+  /** The environment variable the field's ${...} placeholder names. */
+  variable: string;
+}
+
+/**
+ * The login fields of config.yaml whose ${VAR} placeholder names an environment variable that is
+ * not set. kleinanzeigen-bot refuses to start then, so `login` asks for them first.
+ */
+export function missingCredentials(
+  doc: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env,
+): MissingCredential[] {
+  const login = record(doc.login);
+  const missing: MissingCredential[] = [];
+  for (const field of ['username', 'password'] as const) {
+    const value = login[field];
+    if (typeof value !== 'string') continue;
+    for (const [, variable] of value.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g)) {
+      if (variable && !env[variable] && !missing.some((m) => m.variable === variable))
+        missing.push({ field, variable });
+    }
+  }
+  return missing;
+}
+
 /** Records a successful interactive sign-in (see LOGIN_MARKER_FILE). */
 export async function markLogin(config: Config): Promise<void> {
   await writeFile(path.join(config.workspace, LOGIN_MARKER_FILE), `${new Date().toISOString()}\n`, {
