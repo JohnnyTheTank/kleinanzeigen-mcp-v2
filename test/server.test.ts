@@ -216,13 +216,22 @@ describe('search filters and helpers', () => {
     });
     expect((res.structuredContent as { items: unknown[] }).items).toHaveLength(2);
     expect(text(res)).toMatch(/^Note: titles/);
+    expect(res.structuredContent).toMatchObject({ page: 1, next_page: 2 });
+
+    await h.client.callTool({
+      name: 'kleinanzeigen_get_seller_ads',
+      arguments: { seller: '100000001', page: 2 },
+    });
+    expect(site.urls[1]).toBe(
+      'https://www.kleinanzeigen.de/s-bestandsliste.html?userId=100000001&pageNum=2&sortingField=SORTING_DATE',
+    );
 
     const bad = await h.client.callTool({
       name: 'kleinanzeigen_get_seller_ads',
       arguments: { seller: 'https://evil.example/?x=1' },
     });
     expect(bad.isError).toBe(true);
-    expect(site.urls).toHaveLength(1);
+    expect(site.urls).toHaveLength(2);
   });
 });
 

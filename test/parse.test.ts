@@ -308,11 +308,19 @@ describe('parseSellerPage', () => {
       image: 'https://img.kleinanzeigen.de/api/v1/prod-ads/images/bb/bbbb?rule=$_59.AUTO',
       image_count: 3,
     });
+    // Some ads show their title without a link.
     expect(r.items[1]).toMatchObject({
       title: 'Fahrradkorb',
+      url: 'https://www.kleinanzeigen.de/s-anzeige/fahrradkorb/3000000005-217-13505',
       posted_date: '2026-11-27',
       tags: ['Versand möglich'],
     });
+    expect(r).toMatchObject({ page: 1, next_page: 2 });
+    const last = parseSellerPage(
+      await fixture('seller-ads.html'),
+      'https://www.kleinanzeigen.de/s-bestandsliste.html?userId=100000001&pageNum=2&sortingField=SORTING_DATE',
+    );
+    expect(last).toMatchObject({ page: 2, next_page: null });
   });
 });
 

@@ -87,6 +87,8 @@ export type ListingDetail = z.infer<typeof ListingDetail>;
 
 export const SellerAds = z.object({
   url: z.string(),
+  page: z.number().int(),
+  next_page: z.number().int().nullable().describe('Call again with this page for more ads (25 per page).'),
   seller: z.object({
     user_id: z.string(),
     name: z.string().optional(),
