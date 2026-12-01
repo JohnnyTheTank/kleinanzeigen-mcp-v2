@@ -7,8 +7,17 @@ import {
   publishedIds,
   summarize,
 } from '../src/bot/parse.js';
+import { CATEGORIES, findCategories, parseCategoryPage } from '../src/search/categories.js';
 import { isBotWall } from '../src/search/client.js';
-import { parseListingPage, parsePrice, parseSearchPage } from '../src/search/parse.js';
+import {
+  parseDistanceKm,
+  parseListingPage,
+  parsePostedDate,
+  parsePrice,
+  parseSearchPage,
+  parseSellerPage,
+} from '../src/search/parse.js';
+import { outlierBounds, priceStats } from '../src/search/stats.js';
 import { fixture } from './helpers/harness.js';
 
 describe('parsePrice', () => {
@@ -228,5 +237,136 @@ describe('failureHint for categories', () => {
     expect(failureHint(err)).toBe(
       'The category "210/217" is not specific enough. Use one of these sub-paths: 210/217/damen, 210/217/herren, 210/217/kinder, 210/217/zubehoer, 210/217/weiteres (kleinanzeigen_update_ad, then retry).',
     );
+  });
+});
+
+describe('dates and distances', () => {
+  // 23:30 UTC on Nov 30 is already Dec 1 in Germany.
+  const now = new Date('2026-11-30T23:30:00Z');
+  it.each([
+    ['Heute, 10:28', '2026-12-01'],
+    ['Gestern, 18:02', '2026-11-30'],
+    ['27.11.2026', '2026-11-27'],
+    ['1.2.2026', '2026-02-01'],
+    ['', undefined],
+    ['irgendwann', undefined],
+  ])('%s', (input, expected) => expect(parsePostedDate(input, now)).toBe(expected));
+
+  it('crosses the year for "Gestern"', () => {
+    expect(parsePostedDate('Gestern, 09:00', new Date('2027-01-01T10:00:00Z'))).toBe('2026-12-31');
+  });
+
+  it('reads distances', () => {
+    expect(parseDistanceKm('7 km')).toBe(7);
+    expect(parseDistanceKm('1.234 km')).toBe(1234);
+    expect(parseDistanceKm(undefined)).toBeUndefined();
+  });
+
+  it('adds them to search results and listings', async () => {
+    const r = parseSearchPage(
+      await fixture('search-results.html'),
+      'https://www.kleinanzeigen.de/s-x/k0',
+      now,
+    );
+    expect(r.items[1]).toMatchObject({ distance_km: 3, posted_date: '2026-12-01' });
+    expect(r.items[2]).toMatchObject({ posted_date: '2026-11-30' });
+    expect(r.items[0]?.posted_date).toBeUndefined();
+    const d = parseListingPage(
+      await fixture('listing.html'),
+      'https://www.kleinanzeigen.de/s-anzeige/1',
+      now,
+    );
+    expect(d?.posted_date).toBe('2026-11-27');
+  });
+});
+
+describe('parseSellerPage', () => {
+  it('reads the profile and the ads', async () => {
+    const r = parseSellerPage(
+      await fixture('seller-ads.html'),
+      'https://www.kleinanzeigen.de/s-bestandsliste.html?userId=100000001',
+      new Date('2026-12-01T12:00:00Z'),
+    );
+    expect(r.seller).toEqual({
+      user_id: '100000001',
+      name: 'TestUser',
+      type: 'Privater Nutzer',
+      active_since: '01.02.2020',
+      badges: ['TOP Zufriedenheit', 'Freundlich'],
+    });
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0]).toEqual({
+      id: '3000000002',
+      title: 'Damenrad 28 Zoll, Creme & Korb',
+      url: 'https://www.kleinanzeigen.de/s-anzeige/damenrad-28-zoll-creme/3000000002-217-13505',
+      price: { text: '250 € VB', amount_eur: 250, negotiable: true, give_away: false },
+      old_price: '300 €',
+      location: '10405 Prenzlauer Berg',
+      posted: 'Heute, 10:28',
+      posted_date: '2026-12-01',
+      snippet: 'Schönes Damenrad mit Korb, wenig gefahren...',
+      image: 'https://img.kleinanzeigen.de/api/v1/prod-ads/images/bb/bbbb?rule=$_59.AUTO',
+      image_count: 3,
+    });
+    expect(r.items[1]).toMatchObject({
+      title: 'Fahrradkorb',
+      posted_date: '2026-11-27',
+      tags: ['Versand möglich'],
+    });
+  });
+});
+
+describe('price statistics', () => {
+  it('computes quartiles', () => {
+    expect(priceStats([100, 200, 300, 400, 500])).toEqual({
+      count: 5,
+      min: 100,
+      p25: 200,
+      median: 300,
+      p75: 400,
+      max: 500,
+      mean: 300,
+    });
+    expect(priceStats([10, 20])).toMatchObject({ median: 15, p25: 12.5 });
+    expect(priceStats([])).toBeNull();
+  });
+
+  it('finds outliers only with enough values', () => {
+    expect(outlierBounds([1, 2, 3])).toBeNull();
+    const b = outlierBounds([1, 200, 210, 220, 230, 240, 2000]);
+    expect(b?.low).toBeGreaterThan(1);
+    expect(b?.high).toBeLessThan(2000);
+  });
+});
+
+describe('categories', () => {
+  it('reads the category page', () => {
+    const html =
+      '<ul class="treelist"><li><h2 class="treelist-headline"><a href="/s-auto-rad-boot/c210">Auto, Rad &amp; Boot</a></h2>' +
+      '<ul><li><a href="/s-fahrraeder/c217">Fahrräder &amp; Zubehör</a></li><li><a href="/s-autos/c216">Autos</a></li></ul></li></ul>';
+    expect(parseCategoryPage(html)).toEqual([
+      { id: 210, name: 'Auto, Rad & Boot', parent_id: null, path: 'Auto, Rad & Boot', ad_path: '210' },
+      {
+        id: 217,
+        name: 'Fahrräder & Zubehör',
+        parent_id: 210,
+        path: 'Auto, Rad & Boot > Fahrräder & Zubehör',
+        ad_path: '210/217',
+      },
+      { id: 216, name: 'Autos', parent_id: 210, path: 'Auto, Rad & Boot > Autos', ad_path: '210/216' },
+    ]);
+  });
+
+  it('ships the bundled category list', () => {
+    expect(CATEGORIES.length).toBeGreaterThan(100);
+    expect(new Set(CATEGORIES.map((c) => c.id)).size).toBe(CATEGORIES.length);
+  });
+
+  it('finds categories by German words, with or without umlauts', () => {
+    expect(findCategories('Fahrräder')[0]?.id).toBe(217);
+    expect(findCategories('fahrraeder')[0]?.id).toBe(217);
+    expect(findCategories('fahrrad')[0]?.id).toBe(217);
+    expect(findCategories('xyzzy')).toEqual([]);
+    expect(findCategories('auto', 3)).toHaveLength(3);
   });
 });

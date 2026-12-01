@@ -1,5 +1,7 @@
 import { ProtocolError, ProtocolErrorCode, ResourceTemplate } from '@modelcontextprotocol/server';
 import { listLocalAds, readLocalAd } from '../bot/workspace.js';
+import { CATEGORIES } from '../search/categories.js';
+import { readSavedSearches, readSeen } from '../search/saved.js';
 import type { ToolDeps } from '../tools/common.js';
 import { UserFacingError } from '../util/errors.js';
 
@@ -14,7 +16,7 @@ Fields of kleinanzeigen_create_ad (they map 1:1 to kleinanzeigen-bot's ad files)
 - title (10-65 characters): brand, model, size, condition. No ALL CAPS, no emojis.
 - description (up to 4000 characters): condition, defects, age, original price, what is included, pickup/shipping.
 - category: the most specific id path ("210/217/herren", "161/278") or a name ("Elektronik > Notebooks").
-  Category ids appear in listing URLs (…/c217 = Fahrräder & Zubehör) and in kleinanzeigen_get_listing → category.
+  kleinanzeigen_find_category returns the ad_path ("210/217"); listing URLs (…/c217) and kleinanzeigen_get_listing → category show ids too.
   Some categories need one more selection (Fahrräder: damen, herren, kinder, zubehoer, weiteres); if it is missing,
   the tools name the allowed sub-paths. kleinanzeigen_get_category_fields with the full path lists required fields.
 - special_attributes: category specific fields, e.g. {"type_s": "city", "condition_s": "like_new"}.
@@ -28,7 +30,7 @@ Fields of kleinanzeigen_create_ad (they map 1:1 to kleinanzeigen-bot's ad files)
 - type: OFFER (Angebot) or WANTED (Gesuch).
 
 Workflow: create_ad → (optional) verify_ads → publish_ads (public, asks for confirmation) or save_drafts (private).
-Price research: kleinanzeigen_search for comparable listings near the user first.`;
+Price research: kleinanzeigen_price_check for comparable listings near the user first (asking prices; ads sell for less).`;
 
 export function registerResources({ server, config }: ToolDeps) {
   server.registerResource(
@@ -41,6 +43,41 @@ export function registerResources({ server, config }: ToolDeps) {
       cacheHint: { ttlMs: 60 * 60 * 1000, cacheScope: 'public' },
     },
     (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: AD_GUIDE }] }),
+  );
+
+  server.registerResource(
+    'categories',
+    'kleinanzeigen://categories',
+    {
+      title: 'Kleinanzeigen categories',
+      description:
+        'All categories with id (for kleinanzeigen_search) and ad_path (for kleinanzeigen_create_ad).',
+      mimeType: 'application/json',
+      cacheHint: { ttlMs: 24 * 60 * 60 * 1000, cacheScope: 'public' },
+    },
+    (uri) => json(uri, CATEGORIES),
+  );
+
+  server.registerResource(
+    'saved-searches',
+    'kleinanzeigen://saved-searches',
+    {
+      title: 'Saved searches',
+      description: 'The saved searches of the workspace with the time of their last check.',
+      mimeType: 'application/json',
+      cacheHint: { ttlMs: 0, cacheScope: 'private' },
+    },
+    async (uri) => {
+      const [{ searches, invalid }, seen] = await Promise.all([readSavedSearches(config), readSeen(config)]);
+      return json(uri, {
+        searches: Object.entries(searches).map(([name, filters]) => ({
+          name,
+          filters,
+          last_checked: seen[name]?.last_checked ?? null,
+        })),
+        ...(invalid.length ? { invalid: invalid.map(({ name, error }) => ({ name, error })) } : {}),
+      });
+    },
   );
 
   server.registerResource(

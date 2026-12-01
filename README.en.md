@@ -36,7 +36,13 @@ For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads
 
 ## Tools
 
-- **Search:** `kleinanzeigen_search`, `kleinanzeigen_get_listing`
+- **Search:** `kleinanzeigen_search` (incl. shipping filter, `posted_date`, `distance_km`), `kleinanzeigen_get_listing`,
+  `kleinanzeigen_get_seller_ads`, `kleinanzeigen_find_category` (offline category ids)
+- **Prices:** `kleinanzeigen_price_check`: median, quartiles, share of "VB" and examples from up to 3 result pages,
+  without wanted ads and outliers. These are asking prices, not sale prices.
+- **Saved searches:** `kleinanzeigen_save_search`, `kleinanzeigen_check_saved_searches` (only listings that are new
+  since the last check), `kleinanzeigen_delete_saved_search`. Stored in `searches.yaml` in the workspace, available
+  in read-only mode too. Combine them with your client's scheduled tasks for daily alerts.
 - **Local ads:** `kleinanzeigen_list_local_ads`, `kleinanzeigen_verify_ads`, `kleinanzeigen_create_ad`,
   `kleinanzeigen_update_ad`, `kleinanzeigen_delete_local_ad`
 - **Your account:** `kleinanzeigen_list_my_ads`, `kleinanzeigen_get_category_fields`, `kleinanzeigen_publish_ads`,

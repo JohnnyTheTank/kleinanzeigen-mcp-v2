@@ -16,10 +16,15 @@ export const ListingSummary = z.object({
   old_price: z.string().optional().describe('Crossed-out earlier price, when the seller lowered it.'),
   location: z.string().optional().describe('Postcode and place, e.g. "28201 Buntentor".'),
   distance: z.string().optional().describe('Distance from the searched place, e.g. "7 km".'),
+  distance_km: z.number().optional().describe('distance as a number.'),
   posted: z
     .string()
     .optional()
     .describe('As shown, e.g. "Heute, 10:28" or "27.11.2026". Missing on top ads.'),
+  posted_date: z
+    .string()
+    .optional()
+    .describe('posted as a calendar date (YYYY-MM-DD, German time). Missing on top ads.'),
   snippet: z.string().optional(),
   shipping: z.string().optional().describe('"Versand möglich" or "Nur Abholung".'),
   wanted: z
@@ -61,6 +66,7 @@ export const ListingDetail = z.object({
   region: z.string().optional(),
   coordinates: z.object({ lat: z.number(), lon: z.number() }).optional(),
   posted: z.string().optional(),
+  posted_date: z.string().optional().describe('posted as YYYY-MM-DD.'),
   category: z.array(z.object({ name: z.string(), id: z.string().optional() })),
   attributes: z.record(z.string(), z.string()).describe('Details such as "Zustand" or "Art".'),
   features: z.array(z.string()).describe('Ticked equipment features, when the category has them.'),
@@ -78,3 +84,16 @@ export const ListingDetail = z.object({
     .optional(),
 });
 export type ListingDetail = z.infer<typeof ListingDetail>;
+
+export const SellerAds = z.object({
+  url: z.string(),
+  seller: z.object({
+    user_id: z.string(),
+    name: z.string().optional(),
+    type: z.string().optional().describe('"Privater Nutzer" or "Gewerblicher Nutzer".'),
+    active_since: z.string().optional(),
+    badges: z.array(z.string()),
+  }),
+  items: z.array(ListingSummary).describe("The seller's public ads shown on their profile page."),
+});
+export type SellerAds = z.infer<typeof SellerAds>;
