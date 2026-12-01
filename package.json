@@ -1,6 +1,6 @@
 {
   "name": "kleinanzeigen-mcp-v2",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "MCP-Server für Kleinanzeigen.de: Anzeigen suchen und eigene Anzeigen veröffentlichen (MCP-Spezifikation v2)",
   "type": "module",
   "license": "MIT",
