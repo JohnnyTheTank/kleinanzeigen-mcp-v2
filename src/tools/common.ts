@@ -47,13 +47,16 @@ export const DESTRUCTIVE = {
   openWorldHint: true,
 } as const;
 
-/** A successful tool result: structured data plus a JSON text block for clients without structured output. */
+/**
+ * A successful tool result: structured data plus a compact JSON text block for clients without
+ * structured output (no indentation: models read it just as well, and it saves about a third of the tokens).
+ */
 export function ok<T extends Record<string, unknown>>(
   data: T,
   extra: CallToolResult['content'] = [],
 ): CallToolResult & { structuredContent: T } {
   return {
-    content: [{ type: 'text', text: JSON.stringify(data, null, 2) }, ...extra],
+    content: [{ type: 'text', text: JSON.stringify(data) }, ...extra],
     structuredContent: data,
   };
 }

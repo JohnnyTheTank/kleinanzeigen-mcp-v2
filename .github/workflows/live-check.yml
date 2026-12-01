@@ -1,0 +1,60 @@
+name: Live-Check
+# Prüft wöchentlich mit drei Anfragen, ob die Parser die echten Seiten von kleinanzeigen.de noch
+# verstehen. Schlägt das fehl, öffnet der Workflow ein Issue (oder kommentiert das offene).
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    outputs:
+      outcome: ${{ steps.live.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: live
+        run: npm run test:live
+        continue-on-error: true
+
+  report:
+    needs: live
+    if: needs.live.outputs.outcome == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Issue öffnen oder kommentieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh label create parser-broken --color B60205 \
+            --description "Live-Check: die Seiten von kleinanzeigen.de haben sich geändert" 2>/dev/null || true
+          existing=$(gh issue list --label parser-broken --state open --json number --jq '.[0].number // empty')
+          body="Der wöchentliche Live-Check gegen kleinanzeigen.de ist fehlgeschlagen: ${RUN_URL}
+
+          Wahrscheinlich hat Kleinanzeigen das HTML der Such-, Anzeigen- oder Verkäuferseiten geändert, oder der Bot-Schutz hat die Anfrage gesperrt. Lokal prüfen mit \`npm run test:live\`."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Live-Check fehlgeschlagen: Parser prüfen" --label parser-broken --body "$body"
+          fi
+      - name: Lauf als fehlgeschlagen markieren
+        run: exit 1

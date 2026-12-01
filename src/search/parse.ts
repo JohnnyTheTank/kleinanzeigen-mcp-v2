@@ -1,5 +1,5 @@
 import { type HTMLElement, parse } from 'node-html-parser';
-import type { ListingDetail, ListingSummary, Price, SearchResult } from './schemas.js';
+import type { ListingDetail, ListingSummary, Price, SearchResult, SellerAds } from './schemas.js';
 
 const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const opt = (s: string | undefined) => {
@@ -15,6 +15,34 @@ export function parsePrice(text: string | undefined): Price | null {
   const m = t.match(/(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?\s*€/);
   const amount = m ? Number(`${(m[1] ?? '').replace(/\./g, '')}.${m[2] ?? '0'}`) : giveAway ? 0 : null;
   return { text: t, amount_eur: amount, negotiable: /\bVB\b/.test(t), give_away: giveAway };
+}
+
+const berlinDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Berlin',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** "Heute, 10:28" / "Gestern, 18:02" / "27.11.2026" → "2026-11-27" (calendar day in Germany). */
+export function parsePostedDate(text: string | undefined, now: Date = new Date()): string | undefined {
+  const t = clean(text);
+  const dmy = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (dmy) return `${dmy[3]}-${(dmy[2] ?? '').padStart(2, '0')}-${(dmy[1] ?? '').padStart(2, '0')}`;
+  const today = berlinDay.format(now);
+  if (/^heute\b/i.test(t)) return today;
+  if (/^gestern\b/i.test(t)) {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+  return undefined;
+}
+
+/** "7 km" → 7, "1.234 km" → 1234. */
+export function parseDistanceKm(text: string | undefined): number | undefined {
+  const m = clean(text).match(/^(\d[\d.]*(?:,\d+)?)\s*km$/);
+  return m?.[1] ? Number(m[1].replace(/\./g, '').replace(',', '.')) : undefined;
 }
 
 function elementChildren(el: HTMLElement | undefined | null): HTMLElement[] {
@@ -42,7 +70,7 @@ function pageFromUrl(url: string): number {
 }
 
 /** One result card (<article data-adid>) of a search page. */
-function parseCard(article: HTMLElement, id: string, finalUrl: string): ListingSummary {
+function parseCard(article: HTMLElement, id: string, finalUrl: string, now: Date): ListingSummary {
   const href = article.getAttribute('data-href') ?? article.querySelector('h3 a')?.getAttribute('href');
   const h3 = article.querySelector('h3');
   const textBlock = h3?.parentNode as HTMLElement | undefined;
@@ -81,7 +109,9 @@ function parseCard(article: HTMLElement, id: string, finalUrl: string): ListingS
     ...(prices[1] ? { old_price: prices[1] } : {}),
     ...(metaSpans[0] ? { location: metaSpans[0] } : {}),
     ...(distance ? { distance } : {}),
+    ...(parseDistanceKm(distance) !== undefined ? { distance_km: parseDistanceKm(distance) } : {}),
     ...(metaSpans[1] ? { posted: metaSpans[1] } : {}),
+    ...(parsePostedDate(metaSpans[1], now) ? { posted_date: parsePostedDate(metaSpans[1], now) } : {}),
     ...(opt(snippet?.text) ? { snippet: opt(snippet?.text) } : {}),
     ...(shipping ? { shipping } : {}),
     ...(otherTags.some((t) => /^gesuch$/i.test(t)) ? { wanted: true } : {}),
@@ -92,27 +122,32 @@ function parseCard(article: HTMLElement, id: string, finalUrl: string): ListingS
   };
 }
 
-function parseCards(root: HTMLElement | null, finalUrl: string, seen: Set<string>): ListingSummary[] {
+function parseCards(
+  root: HTMLElement | null,
+  finalUrl: string,
+  seen: Set<string>,
+  now: Date,
+): ListingSummary[] {
   const items: ListingSummary[] = [];
   for (const article of root?.querySelectorAll('article[data-adid]') ?? []) {
     const id = article.getAttribute('data-adid');
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    items.push(parseCard(article, id, finalUrl));
+    items.push(parseCard(article, id, finalUrl, now));
   }
   return items;
 }
 
 /** Parses a search result page (the Astro based layout used since autumn 2026). */
-export function parseSearchPage(html: string, finalUrl: string): SearchResult {
+export function parseSearchPage(html: string, finalUrl: string, now: Date = new Date()): SearchResult {
   const root = parse(html);
   const seen = new Set<string>();
   // Real matches are in #srchrslt-adtable. Below them Kleinanzeigen may append suggestions from
   // outside the search (#srchrslt-adtable-altads: wider radius, looser match); keep those apart.
   const mainList = root.querySelector('#srchrslt-adtable');
   const altList = root.querySelector('#srchrslt-adtable-altads');
-  const items = parseCards(mainList ?? root, finalUrl, seen);
-  const nearby = parseCards(altList, finalUrl, seen);
+  const items = parseCards(mainList ?? root, finalUrl, seen, now);
+  const nearby = parseCards(altList, finalUrl, seen, now);
 
   const text = clean(root.querySelector('body')?.text ?? root.text);
   let total: number | null = null;
@@ -147,7 +182,11 @@ function htmlToText(el: HTMLElement | null): string {
 }
 
 /** Parses a listing page (/s-anzeige/...). Returns null when the page is not a listing. */
-export function parseListingPage(html: string, finalUrl: string): ListingDetail | null {
+export function parseListingPage(
+  html: string,
+  finalUrl: string,
+  now: Date = new Date(),
+): ListingDetail | null {
   const root = parse(html);
   const titleEl = root.querySelector('#viewad-title');
   if (!titleEl) return null;
@@ -218,6 +257,7 @@ export function parseListingPage(html: string, finalUrl: string): ListingDetail 
   const location = opt(root.querySelector('#viewad-locality')?.text);
   const region = opt(meta('og:region'));
   const posted = opt(root.querySelector('#viewad-extra-info span')?.text);
+  const postedDate = parsePostedDate(posted, now);
 
   return {
     id,
@@ -233,11 +273,81 @@ export function parseListingPage(html: string, finalUrl: string): ListingDetail 
       ? { coordinates: { lat, lon } }
       : {}),
     ...(posted ? { posted } : {}),
+    ...(postedDate ? { posted_date: postedDate } : {}),
     category,
     attributes,
     features,
     description: htmlToText(root.querySelector('#viewad-description-text')),
     images,
     ...(seller ? { seller } : {}),
+  };
+}
+
+/** One card of a seller's ad list (/s-bestandsliste.html, the older "aditem" layout). */
+function parseSellerCard(article: HTMLElement, id: string, finalUrl: string, now: Date): ListingSummary {
+  const link = article.querySelector('.aditem-main--middle h2 a') ?? article.querySelector('h2 a');
+  const href = article.getAttribute('data-href') ?? link?.getAttribute('href');
+  const location = opt(article.querySelector('.aditem-main--top--left')?.text);
+  const posted = opt(article.querySelector('.aditem-main--top--right')?.text);
+  const postedDate = parsePostedDate(posted, now);
+  const snippet = opt(article.querySelector('.aditem-main--middle--description')?.text);
+  const price = article.querySelector('.aditem-main--middle--price-shipping--price');
+  const oldPrice = opt(article.querySelector('.aditem-main--middle--price-shipping--old-price')?.text);
+  const shipping = opt(article.querySelector('.aditem-main--middle--price-shipping--shipping')?.text);
+  const tags = article
+    .querySelectorAll('.aditem-main--bottom .simpletag, .aditem-main--bottom .text-module-end span')
+    .map((t) => clean(t.text))
+    .filter((t) => t !== '');
+  const img = article.querySelector('img');
+  const count = clean(article.querySelector('.galleryimage--counter')?.text);
+  return {
+    id,
+    title: clean(link?.text),
+    url: absolute(finalUrl, href) ?? '',
+    price: parsePrice(price?.text),
+    ...(oldPrice ? { old_price: oldPrice } : {}),
+    ...(location ? { location } : {}),
+    ...(posted ? { posted } : {}),
+    ...(postedDate ? { posted_date: postedDate } : {}),
+    ...(snippet ? { snippet } : {}),
+    ...(shipping ? { shipping } : {}),
+    ...(tags.some((t) => /^gesuch$/i.test(t)) ? { wanted: true } : {}),
+    ...(tags.length ? { tags } : {}),
+    ...(img ? { image: largeImage(img.getAttribute('srcset') ?? img.getAttribute('src')) } : {}),
+    ...(/^\d+$/.test(count) ? { image_count: Number(count) } : {}),
+  };
+}
+
+/** Parses the public ad list of one seller (/s-bestandsliste.html?userId=...). */
+export function parseSellerPage(html: string, finalUrl: string, now: Date = new Date()): SellerAds {
+  const root = parse(html);
+  const profile = root.querySelector('.userprofile');
+  const details = profile?.querySelectorAll('.userprofile-details-text').map((d) => clean(d.text)) ?? [];
+  const name = opt(profile?.querySelector('.userprofile--name')?.text.replace(/^\s*Profil von\s*/i, ''));
+  const userId = finalUrl.match(/userId=(\d+)/)?.[1] ?? profile?.getAttribute('data-followed-user') ?? '';
+  const type = details.find((d) => /nutzer/i.test(d));
+  const activeSince = details.find((d) => /aktiv seit/i.test(d))?.replace(/^Aktiv seit\s*/i, '');
+  const seen = new Set<string>();
+  const items: ListingSummary[] = [];
+  for (const article of root.querySelectorAll('article[data-adid]')) {
+    const id = article.getAttribute('data-adid');
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    items.push(
+      article.classList.contains('aditem')
+        ? parseSellerCard(article, id, finalUrl, now)
+        : parseCard(article, id, finalUrl, now),
+    );
+  }
+  return {
+    url: finalUrl,
+    seller: {
+      user_id: userId,
+      ...(name ? { name } : {}),
+      ...(type ? { type } : {}),
+      ...(activeSince ? { active_since: activeSince } : {}),
+      badges: profile?.querySelectorAll('.userbadge-tag').map((b) => clean(b.text)) ?? [],
+    },
+    items,
   };
 }

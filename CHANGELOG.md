@@ -4,6 +4,33 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.2.0] - 2026-12-01
+
+Suchen, bepreisen und beobachten.
+
+### Neu
+
+- `kleinanzeigen_price_check`: Marktpreis in einem Aufruf. Liest bis zu drei Ergebnisseiten, lässt Gesuche, Anzeigen
+  ohne Preis, „Zu verschenken“ und Ausreißer weg und liefert Median, Quartile, VB-Anteil und Beispielanzeigen.
+  Standardmäßig zählen nur private Angebote.
+- Gespeicherte Suchen: `kleinanzeigen_save_search`, `kleinanzeigen_check_saved_searches` (meldet nur Anzeigen, die
+  seit dem letzten Abruf neu sind) und `kleinanzeigen_delete_saved_search`. Gespeichert in `searches.yaml` im
+  Arbeitsordner, auch im Read-only-Modus verfügbar. Dazu die Ressource `kleinanzeigen://saved-searches`.
+- `kleinanzeigen_find_category`: Kategorie-ID für die Suche und Kategoriepfad für eigene Anzeigen nach Namen, offline
+  und mit Alltagswörtern („Sofa“ → Wohnzimmer). Dazu die Ressource `kleinanzeigen://categories` und
+  `npm run update:categories`.
+- `kleinanzeigen_get_seller_ads`: alle Anzeigen eines Verkäufers mit öffentlichem Profil.
+- `kleinanzeigen_search` filtert nach Versand oder Abholung (`shipping`).
+- Suchtreffer und Anzeigen tragen `posted_date` (JJJJ-MM-TT, deutsche Zeit) und Suchtreffer `distance_km` als Zahl.
+- Live-Check: `npm run test:live` prüft die Parser mit drei Anfragen gegen das echte kleinanzeigen.de. Der Workflow
+  `live-check.yml` macht das jeden Montag und eröffnet bei einem Fehler ein Issue (`parser-broken`).
+
+### Geändert
+
+- Der JSON-Text in Tool-Ergebnissen ist kompakt statt eingerückt. Das spart etwa ein Drittel der Tokens;
+  `structuredContent` ist unverändert.
+- Die Prompts `find_deal` und `create_ad` und die Server-Hinweise nutzen den Preis-Check und die Kategoriesuche.
+
 ## [1.1.2] - 2026-11-30
 
 ### Geändert

@@ -131,3 +131,38 @@ export function text(result: { content?: unknown }): string {
     .map((c) => c.text ?? '')
     .join('\n');
 }
+
+export interface FakeCard {
+  id: string;
+  title?: string;
+  /** Price text as shown on the card, e.g. "250 € VB" or "Zu verschenken". */
+  price: string;
+  wanted?: boolean;
+  posted?: string;
+}
+
+/** A synthetic search result page in the layout of fixtures/search-results.html. */
+export function resultsPage(
+  cards: FakeCard[],
+  opts: { total: number; page?: number; next?: boolean },
+): string {
+  const page = opts.page ?? 1;
+  const li = cards
+    .map((c) => {
+      const href = `/s-anzeige/test-${c.id}/${c.id}-217-1`;
+      const tags = c.wanted ? '<div><p><span>Gesuch</span></p></div>' : '<div><p>Versand möglich</p></div>';
+      return (
+        `<li><article class="flex" data-adid="${c.id}" data-href="${href}"><div class="relative"></div>` +
+        `<div class="z-raised"><div class="mb-xsmall"><div class="flex"><span>10115 Mitte</span><span>(2 km)</span></div>` +
+        `<div><span>${c.posted ?? 'Heute, 10:00'}</span></div></div>` +
+        `<div><h3><a href="${href}">${c.title ?? `Artikel ${c.id}`}</a></h3><p>Text</p><div><p>${c.price}</p></div></div>` +
+        `${tags}</div></article></li>`
+      );
+    })
+    .join('\n');
+  const next = opts.next ? `<a href="/s-10115/seite:${page + 1}/x/k0">${page + 1}</a>` : '';
+  return (
+    `<!DOCTYPE html><html lang="de"><body><span>1 - 25 von ${opts.total} Ergebnissen</span>` +
+    `<div id="srchrslt-adtable"><ul>${li}</ul></div><div>${next}</div></body></html>`
+  );
+}

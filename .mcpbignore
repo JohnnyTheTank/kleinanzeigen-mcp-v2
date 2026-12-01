@@ -7,6 +7,8 @@ coverage/
 tsconfig.json
 tsdown.config.ts
 vitest.config.ts
+vitest.live.config.ts
+scripts/
 biome.json
 Dockerfile
 server.json

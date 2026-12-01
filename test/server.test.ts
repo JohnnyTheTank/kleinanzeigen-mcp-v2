@@ -12,6 +12,7 @@ import {
   connect,
   fakeSite,
   fixture,
+  resultsPage,
   type TestEnv,
   testEnv,
   text,
@@ -46,6 +47,12 @@ describe('tool list', () => {
     expect(tools.map((t) => t.name)).toEqual([
       'kleinanzeigen_search',
       'kleinanzeigen_get_listing',
+      'kleinanzeigen_get_seller_ads',
+      'kleinanzeigen_price_check',
+      'kleinanzeigen_find_category',
+      'kleinanzeigen_save_search',
+      'kleinanzeigen_check_saved_searches',
+      'kleinanzeigen_delete_saved_search',
       'kleinanzeigen_list_local_ads',
       'kleinanzeigen_verify_ads',
       'kleinanzeigen_list_my_ads',
@@ -80,8 +87,11 @@ describe('tool list', () => {
     env = await testEnv({ KLEINANZEIGEN_READ_ONLY: 'true' });
     h = await connect({ config: env.config });
     const { tools } = await h.client.listTools();
-    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+    // Only the saved searches write, and only to the local workspace.
+    const writers = tools.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name);
+    expect(writers).toEqual(['kleinanzeigen_save_search', 'kleinanzeigen_delete_saved_search']);
     expect(tools.map((t) => t.name)).not.toContain('kleinanzeigen_publish_ads');
+    expect(tools.map((t) => t.name)).toContain('kleinanzeigen_check_saved_searches');
   });
 });
 
@@ -158,6 +168,212 @@ describe('search', () => {
     });
     expect(res.isError).toBe(true);
     expect(text(res)).toMatch(/not found/);
+  });
+});
+
+describe('search filters and helpers', () => {
+  it('passes the shipping filter to the search form', async () => {
+    const site = fakeSite(() => ({ html: resultsPage([], { total: 0 }) }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+    await h.client.callTool({
+      name: 'kleinanzeigen_search',
+      arguments: { query: 'sofa', shipping: 'pickup', seller: 'private', category_id: 88 },
+    });
+    const params = Object.fromEntries(new URL(site.urls[0] ?? '').searchParams);
+    expect(params).toMatchObject({ shipping: 'false', posterType: 'PRIVATE', categoryId: '88' });
+  });
+
+  it('finds categories offline', async () => {
+    h = await connect({ config: env.config });
+    const res = await h.client.callTool({
+      name: 'kleinanzeigen_find_category',
+      arguments: { query: 'Sofa' },
+    });
+    expect(res.isError).toBeFalsy();
+    const { categories } = res.structuredContent as { categories: { id: number; ad_path: string }[] };
+    expect(categories[0]).toMatchObject({ id: 88, ad_path: '80/88' });
+    const none = await h.client.callTool({
+      name: 'kleinanzeigen_find_category',
+      arguments: { query: 'qqqq' },
+    });
+    expect(none.structuredContent).toMatchObject({ categories: [], hint: expect.stringMatching(/broader/) });
+    const all = await h.client.readResource({ uri: 'kleinanzeigen://categories' });
+    expect(JSON.stringify(all)).toMatch(/Fahrräder/);
+  });
+
+  it("lists a seller's ads by id or URL and rejects other input", async () => {
+    const html = await fixture('seller-ads.html');
+    const site = fakeSite((url) => ({ html, finalUrl: url.href }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+    const res = await h.client.callTool({
+      name: 'kleinanzeigen_get_seller_ads',
+      arguments: { seller: 'https://www.kleinanzeigen.de/s-bestandsliste.html?userId=100000001' },
+    });
+    expect(res.isError).toBeFalsy();
+    expect(site.urls[0]).toBe('https://www.kleinanzeigen.de/s-bestandsliste.html?userId=100000001');
+    expect(res.structuredContent).toMatchObject({
+      seller: { user_id: '100000001', name: 'TestUser', type: 'Privater Nutzer' },
+    });
+    expect((res.structuredContent as { items: unknown[] }).items).toHaveLength(2);
+    expect(text(res)).toMatch(/^Note: titles/);
+
+    const bad = await h.client.callTool({
+      name: 'kleinanzeigen_get_seller_ads',
+      arguments: { seller: 'https://evil.example/?x=1' },
+    });
+    expect(bad.isError).toBe(true);
+    expect(site.urls).toHaveLength(1);
+  });
+});
+
+describe('price check', () => {
+  it('pages through private offers and summarises the asking prices', async () => {
+    const page1 = resultsPage(
+      [
+        { id: '1', price: '1 €' },
+        { id: '2', price: '200 € VB' },
+        { id: '3', price: '210 €' },
+        { id: '4', price: '220 € VB' },
+        { id: '5', price: 'Zu verschenken' },
+        { id: '6', price: '230 €', wanted: true },
+        { id: '7', price: 'VB' },
+      ],
+      { total: 12, next: true },
+    );
+    const page2 = resultsPage(
+      [
+        { id: '3', price: '210 €' },
+        { id: '8', price: '240 €' },
+        { id: '9', price: '250 €' },
+        { id: '10', price: '2.000 €' },
+      ],
+      { total: 12, page: 2 },
+    );
+    const site = fakeSite((url) => ({ html: url.searchParams.get('pageNum') === '2' ? page2 : page1 }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+    const res = await h.client.callTool({
+      name: 'kleinanzeigen_price_check',
+      arguments: { query: 'Bosch PSR 18', location: '10115', radius_km: 50, pages: 3 },
+    });
+    expect(res.isError).toBeFalsy();
+    // Page 2 has no next page, so the third is never requested.
+    expect(site.urls).toHaveLength(2);
+    const first = Object.fromEntries(new URL(site.urls[0] ?? '').searchParams);
+    expect(first).toMatchObject({ keywords: 'Bosch PSR 18', posterType: 'PRIVATE', adType: 'OFFER' });
+    expect(new URL(site.urls[1] ?? '').searchParams.get('pageNum')).toBe('2');
+
+    const r = res.structuredContent as {
+      stats: { count: number };
+      stats_trimmed: { count: number; median: number; min: number; max: number };
+      excluded: Record<string, number>;
+      listings_seen: number;
+      negotiable_share: number;
+      low_confidence: boolean;
+      samples: { cheapest: { amount_eur: number }[]; highest: { amount_eur: number }[] };
+    };
+    expect(r.listings_seen).toBe(10);
+    expect(r.excluded).toEqual({ wanted: 1, no_price: 1, give_away: 1, outliers: 2 });
+    expect(r.stats.count).toBe(7);
+    expect(r.stats_trimmed).toMatchObject({ count: 5, min: 200, median: 220, max: 250 });
+    expect(r.negotiable_share).toBeCloseTo(2 / 7, 2);
+    expect(r.low_confidence).toBe(false);
+    expect(r.samples.cheapest.map((x) => x.amount_eur)).toEqual([200, 210, 220]);
+    expect(r.samples.highest.map((x) => x.amount_eur)).toEqual([250, 240, 220]);
+  });
+
+  it('can include commercial sellers and flags thin data', async () => {
+    const site = fakeSite(() => ({ html: resultsPage([{ id: '1', price: '50 €' }], { total: 1 }) }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+    const res = await h.client.callTool({
+      name: 'kleinanzeigen_price_check',
+      arguments: { query: 'seltenes Teil', include_commercial: true },
+    });
+    expect(new URL(site.urls[0] ?? '').searchParams.has('posterType')).toBe(false);
+    expect(res.structuredContent).toMatchObject({ low_confidence: true, stats: { count: 1, median: 50 } });
+  });
+});
+
+describe('saved searches', () => {
+  it('reports only listings that are new since the last check', async () => {
+    let cards = [
+      { id: '11', price: '100 €' },
+      { id: '12', price: '120 €' },
+    ];
+    const site = fakeSite(() => ({ html: resultsPage(cards, { total: cards.length }) }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+
+    const empty = await h.client.callTool({ name: 'kleinanzeigen_check_saved_searches', arguments: {} });
+    expect(empty.structuredContent).toMatchObject({ searches: [], hint: expect.stringMatching(/no saved/) });
+
+    const saved = await h.client.callTool({
+      name: 'kleinanzeigen_save_search',
+      arguments: { name: 'gazelle', query: 'Gazelle', location: '10115', radius_km: 20, max_price: 300 },
+    });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.structuredContent).toMatchObject({ replaced: false, current_total: 2 });
+    expect(new URL(site.urls[0] ?? '').searchParams.get('sortingField')).toBe('SORTING_DATE');
+    const yaml = parseYaml(await readFile(path.join(env.workspace, 'searches.yaml'), 'utf8'));
+    expect(yaml).toEqual({ gazelle: { query: 'Gazelle', location: '10115', radius_km: 20, max_price: 300 } });
+
+    const check = async (args: Record<string, unknown> = {}) => {
+      const res = await h?.client.callTool({ name: 'kleinanzeigen_check_saved_searches', arguments: args });
+      return res?.structuredContent as { searches: { name: string; new_items: { id: string }[] }[] };
+    };
+    expect((await check()).searches[0]?.new_items).toEqual([]);
+
+    cards = [{ id: '13', price: '90 €' }, ...cards];
+    expect((await check({ mark_seen: false })).searches[0]?.new_items.map((i) => i.id)).toEqual(['13']);
+    expect((await check()).searches[0]?.new_items.map((i) => i.id)).toEqual(['13']);
+    expect((await check()).searches[0]?.new_items).toEqual([]);
+
+    const resource = await h.client.readResource({ uri: 'kleinanzeigen://saved-searches' });
+    expect(JSON.stringify(resource)).toMatch(/last_checked/);
+
+    const unknown = await h.client.callTool({
+      name: 'kleinanzeigen_check_saved_searches',
+      arguments: { names: ['nope'] },
+    });
+    expect(text(unknown)).toMatch(/Unknown saved search: nope\. Saved searches: gazelle/);
+
+    const del = await h.client.callTool({
+      name: 'kleinanzeigen_delete_saved_search',
+      arguments: { name: 'gazelle' },
+    });
+    expect(del.structuredContent).toEqual({ deleted: 'gazelle', saved_searches: [] });
+  });
+
+  it('keeps hand-edited entries it cannot read and reports them', async () => {
+    await mkdir(env.workspace, { recursive: true });
+    await writeFile(
+      path.join(env.workspace, 'searches.yaml'),
+      'kaputt:\n  radius_km: 7\nsofa:\n  query: Sofa\n',
+    );
+    const site = fakeSite(() => ({ html: resultsPage([], { total: 0 }) }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+    const res = await h.client.callTool({ name: 'kleinanzeigen_check_saved_searches', arguments: {} });
+    expect(res.structuredContent).toMatchObject({
+      saved_searches: ['sofa'],
+      invalid: [{ name: 'kaputt', error: expect.stringMatching(/radius_km/) }],
+    });
+    await h.client.callTool({
+      name: 'kleinanzeigen_save_search',
+      arguments: { name: 'tisch', query: 'Tisch' },
+    });
+    const yaml = parseYaml(await readFile(path.join(env.workspace, 'searches.yaml'), 'utf8'));
+    expect(Object.keys(yaml).sort()).toEqual(['kaputt', 'sofa', 'tisch']);
+  });
+
+  it('works in read-only mode and never touches the bot', async () => {
+    await env.cleanup();
+    env = await testEnv({ KLEINANZEIGEN_READ_ONLY: 'true' });
+    const site = fakeSite(() => ({ html: resultsPage([{ id: '1', price: '5 €' }], { total: 1 }) }));
+    h = await connect({ config: env.config, fetch: site.fetch });
+    const res = await h.client.callTool({
+      name: 'kleinanzeigen_save_search',
+      arguments: { name: 'x', query: 'x' },
+    });
+    expect(res.isError).toBeFalsy();
+    expect(await env.calls()).toEqual([]);
   });
 });
 

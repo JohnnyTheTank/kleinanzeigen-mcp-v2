@@ -1,0 +1,1150 @@
+[
+  {
+    "id": 210,
+    "name": "Auto, Rad & Boot",
+    "parent_id": null,
+    "path": "Auto, Rad & Boot",
+    "ad_path": "210"
+  },
+  {
+    "id": 216,
+    "name": "Autos",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Autos",
+    "ad_path": "210/216"
+  },
+  {
+    "id": 223,
+    "name": "Autoteile & Reifen",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Autoteile & Reifen",
+    "ad_path": "210/223"
+  },
+  {
+    "id": 211,
+    "name": "Boote & Bootszubehör",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Boote & Bootszubehör",
+    "ad_path": "210/211"
+  },
+  {
+    "id": 217,
+    "name": "Fahrräder & Zubehör",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Fahrräder & Zubehör",
+    "ad_path": "210/217"
+  },
+  {
+    "id": 305,
+    "name": "Motorräder & Motorroller",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Motorräder & Motorroller",
+    "ad_path": "210/305"
+  },
+  {
+    "id": 306,
+    "name": "Motorradteile & Zubehör",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Motorradteile & Zubehör",
+    "ad_path": "210/306"
+  },
+  {
+    "id": 276,
+    "name": "Nutzfahrzeuge & Anhänger",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Nutzfahrzeuge & Anhänger",
+    "ad_path": "210/276"
+  },
+  {
+    "id": 280,
+    "name": "Reparaturen & Dienstleistungen",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Reparaturen & Dienstleistungen",
+    "ad_path": "210/280"
+  },
+  {
+    "id": 220,
+    "name": "Wohnwagen & -mobile",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Wohnwagen & -mobile",
+    "ad_path": "210/220"
+  },
+  {
+    "id": 241,
+    "name": "Weiteres Auto, Rad & Boot",
+    "parent_id": 210,
+    "path": "Auto, Rad & Boot > Weiteres Auto, Rad & Boot",
+    "ad_path": "210/241"
+  },
+  {
+    "id": 161,
+    "name": "Elektronik",
+    "parent_id": null,
+    "path": "Elektronik",
+    "ad_path": "161"
+  },
+  {
+    "id": 172,
+    "name": "Audio & Hifi",
+    "parent_id": 161,
+    "path": "Elektronik > Audio & Hifi",
+    "ad_path": "161/172"
+  },
+  {
+    "id": 226,
+    "name": "Dienstleistungen Elektronik",
+    "parent_id": 161,
+    "path": "Elektronik > Dienstleistungen Elektronik",
+    "ad_path": "161/226"
+  },
+  {
+    "id": 245,
+    "name": "Foto",
+    "parent_id": 161,
+    "path": "Elektronik > Foto",
+    "ad_path": "161/245"
+  },
+  {
+    "id": 176,
+    "name": "Haushaltsgeräte",
+    "parent_id": 161,
+    "path": "Elektronik > Haushaltsgeräte",
+    "ad_path": "161/176"
+  },
+  {
+    "id": 408,
+    "name": "Kommunikation & Funk",
+    "parent_id": 161,
+    "path": "Elektronik > Kommunikation & Funk",
+    "ad_path": "161/408"
+  },
+  {
+    "id": 279,
+    "name": "Konsolen",
+    "parent_id": 161,
+    "path": "Elektronik > Konsolen",
+    "ad_path": "161/279"
+  },
+  {
+    "id": 278,
+    "name": "Laptops & Notebooks",
+    "parent_id": 161,
+    "path": "Elektronik > Laptops & Notebooks",
+    "ad_path": "161/278"
+  },
+  {
+    "id": 228,
+    "name": "PCs",
+    "parent_id": 161,
+    "path": "Elektronik > PCs",
+    "ad_path": "161/228"
+  },
+  {
+    "id": 225,
+    "name": "PC-Zubehör & Software",
+    "parent_id": 161,
+    "path": "Elektronik > PC-Zubehör & Software",
+    "ad_path": "161/225"
+  },
+  {
+    "id": 173,
+    "name": "Smartphones",
+    "parent_id": 161,
+    "path": "Elektronik > Smartphones",
+    "ad_path": "161/173"
+  },
+  {
+    "id": 409,
+    "name": "Smartphone Zubehör",
+    "parent_id": 161,
+    "path": "Elektronik > Smartphone Zubehör",
+    "ad_path": "161/409"
+  },
+  {
+    "id": 285,
+    "name": "Tablets & Reader",
+    "parent_id": 161,
+    "path": "Elektronik > Tablets & Reader",
+    "ad_path": "161/285"
+  },
+  {
+    "id": 407,
+    "name": "Telefone & Fax",
+    "parent_id": 161,
+    "path": "Elektronik > Telefone & Fax",
+    "ad_path": "161/407"
+  },
+  {
+    "id": 175,
+    "name": "TV & Video",
+    "parent_id": 161,
+    "path": "Elektronik > TV & Video",
+    "ad_path": "161/175"
+  },
+  {
+    "id": 227,
+    "name": "Videospiele",
+    "parent_id": 161,
+    "path": "Elektronik > Videospiele",
+    "ad_path": "161/227"
+  },
+  {
+    "id": 405,
+    "name": "Wearables",
+    "parent_id": 161,
+    "path": "Elektronik > Wearables",
+    "ad_path": "161/405"
+  },
+  {
+    "id": 406,
+    "name": "Wearables Zubehör",
+    "parent_id": 161,
+    "path": "Elektronik > Wearables Zubehör",
+    "ad_path": "161/406"
+  },
+  {
+    "id": 168,
+    "name": "Weitere Elektronik",
+    "parent_id": 161,
+    "path": "Elektronik > Weitere Elektronik",
+    "ad_path": "161/168"
+  },
+  {
+    "id": 80,
+    "name": "Haus & Garten",
+    "parent_id": null,
+    "path": "Haus & Garten",
+    "ad_path": "80"
+  },
+  {
+    "id": 91,
+    "name": "Badezimmer",
+    "parent_id": 80,
+    "path": "Haus & Garten > Badezimmer",
+    "ad_path": "80/91"
+  },
+  {
+    "id": 93,
+    "name": "Büro",
+    "parent_id": 80,
+    "path": "Haus & Garten > Büro",
+    "ad_path": "80/93"
+  },
+  {
+    "id": 246,
+    "name": "Dekoration",
+    "parent_id": 80,
+    "path": "Haus & Garten > Dekoration",
+    "ad_path": "80/246"
+  },
+  {
+    "id": 239,
+    "name": "Dienstleistungen Haus & Garten",
+    "parent_id": 80,
+    "path": "Haus & Garten > Dienstleistungen Haus & Garten",
+    "ad_path": "80/239"
+  },
+  {
+    "id": 89,
+    "name": "Gartenzubehör & Pflanzen",
+    "parent_id": 80,
+    "path": "Haus & Garten > Gartenzubehör & Pflanzen",
+    "ad_path": "80/89"
+  },
+  {
+    "id": 90,
+    "name": "Heimtextilien",
+    "parent_id": 80,
+    "path": "Haus & Garten > Heimtextilien",
+    "ad_path": "80/90"
+  },
+  {
+    "id": 84,
+    "name": "Heimwerken",
+    "parent_id": 80,
+    "path": "Haus & Garten > Heimwerken",
+    "ad_path": "80/84"
+  },
+  {
+    "id": 86,
+    "name": "Küche & Esszimmer",
+    "parent_id": 80,
+    "path": "Haus & Garten > Küche & Esszimmer",
+    "ad_path": "80/86"
+  },
+  {
+    "id": 82,
+    "name": "Lampen & Licht",
+    "parent_id": 80,
+    "path": "Haus & Garten > Lampen & Licht",
+    "ad_path": "80/82"
+  },
+  {
+    "id": 81,
+    "name": "Schlafzimmer",
+    "parent_id": 80,
+    "path": "Haus & Garten > Schlafzimmer",
+    "ad_path": "80/81"
+  },
+  {
+    "id": 88,
+    "name": "Wohnzimmer",
+    "parent_id": 80,
+    "path": "Haus & Garten > Wohnzimmer",
+    "ad_path": "80/88"
+  },
+  {
+    "id": 87,
+    "name": "Weiteres Haus & Garten",
+    "parent_id": 80,
+    "path": "Haus & Garten > Weiteres Haus & Garten",
+    "ad_path": "80/87"
+  },
+  {
+    "id": 102,
+    "name": "Jobs",
+    "parent_id": null,
+    "path": "Jobs",
+    "ad_path": "102"
+  },
+  {
+    "id": 118,
+    "name": "Ausbildung",
+    "parent_id": 102,
+    "path": "Jobs > Ausbildung",
+    "ad_path": "102/118"
+  },
+  {
+    "id": 111,
+    "name": "Bau, Handwerk & Produktion",
+    "parent_id": 102,
+    "path": "Jobs > Bau, Handwerk & Produktion",
+    "ad_path": "102/111"
+  },
+  {
+    "id": 114,
+    "name": "Büroarbeit & Verwaltung",
+    "parent_id": 102,
+    "path": "Jobs > Büroarbeit & Verwaltung",
+    "ad_path": "102/114"
+  },
+  {
+    "id": 110,
+    "name": "Gastronomie & Tourismus",
+    "parent_id": 102,
+    "path": "Jobs > Gastronomie & Tourismus",
+    "ad_path": "102/110"
+  },
+  {
+    "id": 105,
+    "name": "Kundenservice & Call Center",
+    "parent_id": 102,
+    "path": "Jobs > Kundenservice & Call Center",
+    "ad_path": "102/105"
+  },
+  {
+    "id": 107,
+    "name": "Mini- & Nebenjobs",
+    "parent_id": 102,
+    "path": "Jobs > Mini- & Nebenjobs",
+    "ad_path": "102/107"
+  },
+  {
+    "id": 125,
+    "name": "Praktika",
+    "parent_id": 102,
+    "path": "Jobs > Praktika",
+    "ad_path": "102/125"
+  },
+  {
+    "id": 123,
+    "name": "Sozialer Sektor & Pflege",
+    "parent_id": 102,
+    "path": "Jobs > Sozialer Sektor & Pflege",
+    "ad_path": "102/123"
+  },
+  {
+    "id": 247,
+    "name": "Transport, Logistik & Verkehr",
+    "parent_id": 102,
+    "path": "Jobs > Transport, Logistik & Verkehr",
+    "ad_path": "102/247"
+  },
+  {
+    "id": 117,
+    "name": "Vertrieb, Einkauf & Verkauf",
+    "parent_id": 102,
+    "path": "Jobs > Vertrieb, Einkauf & Verkauf",
+    "ad_path": "102/117"
+  },
+  {
+    "id": 109,
+    "name": "Weitere Jobs",
+    "parent_id": 102,
+    "path": "Jobs > Weitere Jobs",
+    "ad_path": "102/109"
+  },
+  {
+    "id": 400,
+    "name": "Nachbarschaftshilfe",
+    "parent_id": null,
+    "path": "Nachbarschaftshilfe",
+    "ad_path": "400"
+  },
+  {
+    "id": 401,
+    "name": "Nachbarschaftshilfe",
+    "parent_id": 400,
+    "path": "Nachbarschaftshilfe > Nachbarschaftshilfe",
+    "ad_path": "400/401"
+  },
+  {
+    "id": 297,
+    "name": "Dienstleistungen",
+    "parent_id": null,
+    "path": "Dienstleistungen",
+    "ad_path": "297"
+  },
+  {
+    "id": 288,
+    "name": "Altenpflege",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Altenpflege",
+    "ad_path": "297/288"
+  },
+  {
+    "id": 289,
+    "name": "Auto, Rad & Boot",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Auto, Rad & Boot",
+    "ad_path": "297/289"
+  },
+  {
+    "id": 290,
+    "name": "Babysitter/-in & Kinderbetreuung",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Babysitter/-in & Kinderbetreuung",
+    "ad_path": "297/290"
+  },
+  {
+    "id": 293,
+    "name": "Elektronik",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Elektronik",
+    "ad_path": "297/293"
+  },
+  {
+    "id": 291,
+    "name": "Haus & Garten",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Haus & Garten",
+    "ad_path": "297/291"
+  },
+  {
+    "id": 292,
+    "name": "Künstler/-in & Musiker/-in",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Künstler/-in & Musiker/-in",
+    "ad_path": "297/292"
+  },
+  {
+    "id": 294,
+    "name": "Reise & Event",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Reise & Event",
+    "ad_path": "297/294"
+  },
+  {
+    "id": 295,
+    "name": "Tierbetreuung & Training",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Tierbetreuung & Training",
+    "ad_path": "297/295"
+  },
+  {
+    "id": 296,
+    "name": "Umzug & Transport",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Umzug & Transport",
+    "ad_path": "297/296"
+  },
+  {
+    "id": 298,
+    "name": "Weitere Dienstleistungen",
+    "parent_id": 297,
+    "path": "Dienstleistungen > Weitere Dienstleistungen",
+    "ad_path": "297/298"
+  },
+  {
+    "id": 17,
+    "name": "Familie, Kind & Baby",
+    "parent_id": null,
+    "path": "Familie, Kind & Baby",
+    "ad_path": "17"
+  },
+  {
+    "id": 236,
+    "name": "Altenpflege",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Altenpflege",
+    "ad_path": "17/236"
+  },
+  {
+    "id": 22,
+    "name": "Baby- & Kinderkleidung",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Baby- & Kinderkleidung",
+    "ad_path": "17/22"
+  },
+  {
+    "id": 19,
+    "name": "Baby- & Kinderschuhe",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Baby- & Kinderschuhe",
+    "ad_path": "17/19"
+  },
+  {
+    "id": 258,
+    "name": "Baby-Ausstattung & Pflege",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Baby-Ausstattung & Pflege",
+    "ad_path": "17/258"
+  },
+  {
+    "id": 21,
+    "name": "Babyschalen & Kindersitze",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Babyschalen & Kindersitze",
+    "ad_path": "17/21"
+  },
+  {
+    "id": 237,
+    "name": "Babysitter/-in & Kinderbetreuung",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Babysitter/-in & Kinderbetreuung",
+    "ad_path": "17/237"
+  },
+  {
+    "id": 20,
+    "name": "Kindermöbel",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Kindermöbel",
+    "ad_path": "17/20"
+  },
+  {
+    "id": 25,
+    "name": "Kinderwagen & Buggys",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Kinderwagen & Buggys",
+    "ad_path": "17/25"
+  },
+  {
+    "id": 503,
+    "name": "Kinderwagen-Zubehör",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Kinderwagen-Zubehör",
+    "ad_path": "17/503"
+  },
+  {
+    "id": 526,
+    "name": "Schulbedarf",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Schulbedarf",
+    "ad_path": "17/526"
+  },
+  {
+    "id": 23,
+    "name": "Spielzeug",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Spielzeug",
+    "ad_path": "17/23"
+  },
+  {
+    "id": 18,
+    "name": "Weiteres Familie, Kind & Baby",
+    "parent_id": 17,
+    "path": "Familie, Kind & Baby > Weiteres Familie, Kind & Baby",
+    "ad_path": "17/18"
+  },
+  {
+    "id": 130,
+    "name": "Haustiere",
+    "parent_id": null,
+    "path": "Haustiere",
+    "ad_path": "130"
+  },
+  {
+    "id": 138,
+    "name": "Fische",
+    "parent_id": 130,
+    "path": "Haustiere > Fische",
+    "ad_path": "130/138"
+  },
+  {
+    "id": 134,
+    "name": "Hunde",
+    "parent_id": 130,
+    "path": "Haustiere > Hunde",
+    "ad_path": "130/134"
+  },
+  {
+    "id": 136,
+    "name": "Katzen",
+    "parent_id": 130,
+    "path": "Haustiere > Katzen",
+    "ad_path": "130/136"
+  },
+  {
+    "id": 132,
+    "name": "Kleintiere",
+    "parent_id": 130,
+    "path": "Haustiere > Kleintiere",
+    "ad_path": "130/132"
+  },
+  {
+    "id": 135,
+    "name": "Nutztiere",
+    "parent_id": 130,
+    "path": "Haustiere > Nutztiere",
+    "ad_path": "130/135"
+  },
+  {
+    "id": 139,
+    "name": "Pferde",
+    "parent_id": 130,
+    "path": "Haustiere > Pferde",
+    "ad_path": "130/139"
+  },
+  {
+    "id": 133,
+    "name": "Tierbetreuung & Training",
+    "parent_id": 130,
+    "path": "Haustiere > Tierbetreuung & Training",
+    "ad_path": "130/133"
+  },
+  {
+    "id": 283,
+    "name": "Vermisste Tiere",
+    "parent_id": 130,
+    "path": "Haustiere > Vermisste Tiere",
+    "ad_path": "130/283"
+  },
+  {
+    "id": 243,
+    "name": "Vögel",
+    "parent_id": 130,
+    "path": "Haustiere > Vögel",
+    "ad_path": "130/243"
+  },
+  {
+    "id": 313,
+    "name": "Zubehör",
+    "parent_id": 130,
+    "path": "Haustiere > Zubehör",
+    "ad_path": "130/313"
+  },
+  {
+    "id": 153,
+    "name": "Mode & Beauty",
+    "parent_id": null,
+    "path": "Mode & Beauty",
+    "ad_path": "153"
+  },
+  {
+    "id": 224,
+    "name": "Beauty & Gesundheit",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Beauty & Gesundheit",
+    "ad_path": "153/224"
+  },
+  {
+    "id": 154,
+    "name": "Damenbekleidung",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Damenbekleidung",
+    "ad_path": "153/154"
+  },
+  {
+    "id": 159,
+    "name": "Damenschuhe",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Damenschuhe",
+    "ad_path": "153/159"
+  },
+  {
+    "id": 160,
+    "name": "Herrenbekleidung",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Herrenbekleidung",
+    "ad_path": "153/160"
+  },
+  {
+    "id": 158,
+    "name": "Herrenschuhe",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Herrenschuhe",
+    "ad_path": "153/158"
+  },
+  {
+    "id": 156,
+    "name": "Taschen & Accessoires",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Taschen & Accessoires",
+    "ad_path": "153/156"
+  },
+  {
+    "id": 157,
+    "name": "Uhren & Schmuck",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Uhren & Schmuck",
+    "ad_path": "153/157"
+  },
+  {
+    "id": 155,
+    "name": "Weiteres Mode & Beauty",
+    "parent_id": 153,
+    "path": "Mode & Beauty > Weiteres Mode & Beauty",
+    "ad_path": "153/155"
+  },
+  {
+    "id": 235,
+    "name": "Unterricht & Kurse",
+    "parent_id": null,
+    "path": "Unterricht & Kurse",
+    "ad_path": "235"
+  },
+  {
+    "id": 269,
+    "name": "Beauty & Gesundheit",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Beauty & Gesundheit",
+    "ad_path": "235/269"
+  },
+  {
+    "id": 260,
+    "name": "Computerkurse",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Computerkurse",
+    "ad_path": "235/260"
+  },
+  {
+    "id": 265,
+    "name": "Esoterik & Spirituelles",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Esoterik & Spirituelles",
+    "ad_path": "235/265"
+  },
+  {
+    "id": 263,
+    "name": "Kochen & Backen",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Kochen & Backen",
+    "ad_path": "235/263"
+  },
+  {
+    "id": 264,
+    "name": "Kunst & Gestaltung",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Kunst & Gestaltung",
+    "ad_path": "235/264"
+  },
+  {
+    "id": 262,
+    "name": "Musik & Gesang",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Musik & Gesang",
+    "ad_path": "235/262"
+  },
+  {
+    "id": 268,
+    "name": "Nachhilfe",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Nachhilfe",
+    "ad_path": "235/268"
+  },
+  {
+    "id": 261,
+    "name": "Sportkurse",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Sportkurse",
+    "ad_path": "235/261"
+  },
+  {
+    "id": 271,
+    "name": "Sprachkurse",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Sprachkurse",
+    "ad_path": "235/271"
+  },
+  {
+    "id": 267,
+    "name": "Tanzkurse",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Tanzkurse",
+    "ad_path": "235/267"
+  },
+  {
+    "id": 266,
+    "name": "Weiterbildung",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Weiterbildung",
+    "ad_path": "235/266"
+  },
+  {
+    "id": 270,
+    "name": "Weitere Unterricht & Kurse",
+    "parent_id": 235,
+    "path": "Unterricht & Kurse > Weitere Unterricht & Kurse",
+    "ad_path": "235/270"
+  },
+  {
+    "id": 231,
+    "name": "Eintrittskarten & Tickets",
+    "parent_id": null,
+    "path": "Eintrittskarten & Tickets",
+    "ad_path": "231"
+  },
+  {
+    "id": 286,
+    "name": "Bahn & ÖPNV",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Bahn & ÖPNV",
+    "ad_path": "231/286"
+  },
+  {
+    "id": 254,
+    "name": "Comedy & Kabarett",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Comedy & Kabarett",
+    "ad_path": "231/254"
+  },
+  {
+    "id": 287,
+    "name": "Gutscheine",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Gutscheine",
+    "ad_path": "231/287"
+  },
+  {
+    "id": 252,
+    "name": "Kinder",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Kinder",
+    "ad_path": "231/252"
+  },
+  {
+    "id": 255,
+    "name": "Konzerte",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Konzerte",
+    "ad_path": "231/255"
+  },
+  {
+    "id": 257,
+    "name": "Sport",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Sport",
+    "ad_path": "231/257"
+  },
+  {
+    "id": 251,
+    "name": "Theater & Musical",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Theater & Musical",
+    "ad_path": "231/251"
+  },
+  {
+    "id": 256,
+    "name": "Weitere Eintrittskarten & Tickets",
+    "parent_id": 231,
+    "path": "Eintrittskarten & Tickets > Weitere Eintrittskarten & Tickets",
+    "ad_path": "231/256"
+  },
+  {
+    "id": 185,
+    "name": "Freizeit, Hobby & Nachbarschaft",
+    "parent_id": null,
+    "path": "Freizeit, Hobby & Nachbarschaft",
+    "ad_path": "185"
+  },
+  {
+    "id": 232,
+    "name": "Esoterik & Spirituelles",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Esoterik & Spirituelles",
+    "ad_path": "185/232"
+  },
+  {
+    "id": 248,
+    "name": "Essen & Trinken",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Essen & Trinken",
+    "ad_path": "185/248"
+  },
+  {
+    "id": 187,
+    "name": "Freizeitaktivitäten",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Freizeitaktivitäten",
+    "ad_path": "185/187"
+  },
+  {
+    "id": 282,
+    "name": "Handarbeit, Basteln & Kunsthandwerk",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Handarbeit, Basteln & Kunsthandwerk",
+    "ad_path": "185/282"
+  },
+  {
+    "id": 240,
+    "name": "Kunst & Antiquitäten",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Kunst & Antiquitäten",
+    "ad_path": "185/240"
+  },
+  {
+    "id": 191,
+    "name": "Künstler/-in & Musiker/-in",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Künstler/-in & Musiker/-in",
+    "ad_path": "185/191"
+  },
+  {
+    "id": 249,
+    "name": "Modellbau",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Modellbau",
+    "ad_path": "185/249"
+  },
+  {
+    "id": 233,
+    "name": "Reise & Eventservices",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Reise & Eventservices",
+    "ad_path": "185/233"
+  },
+  {
+    "id": 234,
+    "name": "Sammeln",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Sammeln",
+    "ad_path": "185/234"
+  },
+  {
+    "id": 230,
+    "name": "Sport & Camping",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Sport & Camping",
+    "ad_path": "185/230"
+  },
+  {
+    "id": 250,
+    "name": "Trödel",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Trödel",
+    "ad_path": "185/250"
+  },
+  {
+    "id": 189,
+    "name": "Verloren & Gefunden",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Verloren & Gefunden",
+    "ad_path": "185/189"
+  },
+  {
+    "id": 242,
+    "name": "Weiteres Freizeit, Hobby & Nachbarschaft",
+    "parent_id": 185,
+    "path": "Freizeit, Hobby & Nachbarschaft > Weiteres Freizeit, Hobby & Nachbarschaft",
+    "ad_path": "185/242"
+  },
+  {
+    "id": 195,
+    "name": "Immobilien",
+    "parent_id": null,
+    "path": "Immobilien",
+    "ad_path": "195"
+  },
+  {
+    "id": 199,
+    "name": "Auf Zeit & WG",
+    "parent_id": 195,
+    "path": "Immobilien > Auf Zeit & WG",
+    "ad_path": "195/199"
+  },
+  {
+    "id": 402,
+    "name": "Container",
+    "parent_id": 195,
+    "path": "Immobilien > Container",
+    "ad_path": "195/402"
+  },
+  {
+    "id": 196,
+    "name": "Eigentumswohnungen",
+    "parent_id": 195,
+    "path": "Immobilien > Eigentumswohnungen",
+    "ad_path": "195/196"
+  },
+  {
+    "id": 275,
+    "name": "Ferien- & Auslandsimmobilien",
+    "parent_id": 195,
+    "path": "Immobilien > Ferien- & Auslandsimmobilien",
+    "ad_path": "195/275"
+  },
+  {
+    "id": 197,
+    "name": "Garagen & Stellplätze",
+    "parent_id": 195,
+    "path": "Immobilien > Garagen & Stellplätze",
+    "ad_path": "195/197"
+  },
+  {
+    "id": 277,
+    "name": "Gewerbeimmobilien",
+    "parent_id": 195,
+    "path": "Immobilien > Gewerbeimmobilien",
+    "ad_path": "195/277"
+  },
+  {
+    "id": 207,
+    "name": "Grundstücke & Gärten",
+    "parent_id": 195,
+    "path": "Immobilien > Grundstücke & Gärten",
+    "ad_path": "195/207"
+  },
+  {
+    "id": 208,
+    "name": "Häuser zum Kauf",
+    "parent_id": 195,
+    "path": "Immobilien > Häuser zum Kauf",
+    "ad_path": "195/208"
+  },
+  {
+    "id": 205,
+    "name": "Häuser zur Miete",
+    "parent_id": 195,
+    "path": "Immobilien > Häuser zur Miete",
+    "ad_path": "195/205"
+  },
+  {
+    "id": 203,
+    "name": "Mietwohnungen",
+    "parent_id": 195,
+    "path": "Immobilien > Mietwohnungen",
+    "ad_path": "195/203"
+  },
+  {
+    "id": 403,
+    "name": "Neubauprojekte",
+    "parent_id": 195,
+    "path": "Immobilien > Neubauprojekte",
+    "ad_path": "195/403"
+  },
+  {
+    "id": 238,
+    "name": "Umzug & Transport",
+    "parent_id": 195,
+    "path": "Immobilien > Umzug & Transport",
+    "ad_path": "195/238"
+  },
+  {
+    "id": 198,
+    "name": "Weitere Immobilien",
+    "parent_id": 195,
+    "path": "Immobilien > Weitere Immobilien",
+    "ad_path": "195/198"
+  },
+  {
+    "id": 73,
+    "name": "Musik, Filme & Bücher",
+    "parent_id": null,
+    "path": "Musik, Filme & Bücher",
+    "ad_path": "73"
+  },
+  {
+    "id": 76,
+    "name": "Bücher & Zeitschriften",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Bücher & Zeitschriften",
+    "ad_path": "73/76"
+  },
+  {
+    "id": 281,
+    "name": "Büro & Schreibwaren",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Büro & Schreibwaren",
+    "ad_path": "73/281"
+  },
+  {
+    "id": 284,
+    "name": "Comics",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Comics",
+    "ad_path": "73/284"
+  },
+  {
+    "id": 77,
+    "name": "Fachbücher, Schule & Studium",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Fachbücher, Schule & Studium",
+    "ad_path": "73/77"
+  },
+  {
+    "id": 79,
+    "name": "Film & DVD",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Film & DVD",
+    "ad_path": "73/79"
+  },
+  {
+    "id": 78,
+    "name": "Musik & CDs",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Musik & CDs",
+    "ad_path": "73/78"
+  },
+  {
+    "id": 74,
+    "name": "Musikinstrumente",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Musikinstrumente",
+    "ad_path": "73/74"
+  },
+  {
+    "id": 75,
+    "name": "Weitere Musik, Filme & Bücher",
+    "parent_id": 73,
+    "path": "Musik, Filme & Bücher > Weitere Musik, Filme & Bücher",
+    "ad_path": "73/75"
+  },
+  {
+    "id": 272,
+    "name": "Verschenken & Tauschen",
+    "parent_id": null,
+    "path": "Verschenken & Tauschen",
+    "ad_path": "272"
+  },
+  {
+    "id": 273,
+    "name": "Tauschen",
+    "parent_id": 272,
+    "path": "Verschenken & Tauschen > Tauschen",
+    "ad_path": "272/273"
+  },
+  {
+    "id": 274,
+    "name": "Verleihen",
+    "parent_id": 272,
+    "path": "Verschenken & Tauschen > Verleihen",
+    "ad_path": "272/274"
+  },
+  {
+    "id": 192,
+    "name": "Verschenken",
+    "parent_id": 272,
+    "path": "Verschenken & Tauschen > Verschenken",
+    "ad_path": "272/192"
+  }
+]

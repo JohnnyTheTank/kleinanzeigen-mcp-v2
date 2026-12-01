@@ -30,6 +30,14 @@ die Anzeige mit den Fotos aus ~/Pictures/verkaufen und veröffentliche sie, nach
 ```
 
 ```txt
+Was ist ein gebrauchtes iPhone 15 Pro 256 GB im Umkreis von 50 km um 80331 gerade wert?
+```
+
+```txt
+Speicher die Suche nach einem Gazelle-Damenrad bis 300 € um 10115 und sag mir jeden Morgen, was neu dazugekommen ist.
+```
+
+```txt
 Welche meiner Anzeigen laufen diese Woche ab? Verlängere sie und markiere das Sofa als reserviert.
 ```
 
@@ -192,6 +200,28 @@ nicht auf „immer erlauben“.
 Entwürfe (`kleinanzeigen_save_drafts`) sind privat. So kannst du eine Anzeige in deinem Konto prüfen, bevor sie
 online geht.
 
+### Preise prüfen
+
+`kleinanzeigen_price_check` beantwortet „Was ist das wert?“ mit einem Aufruf. Es liest bis zu drei Ergebnisseiten,
+lässt Gesuche, Anzeigen ohne Preis, „Zu verschenken“ und Ausreißer (Platzhalterpreise wie 1 €, Neuware zum
+Listenpreis) weg und liefert Median, Quartile, den VB-Anteil und Beispielanzeigen. Standardmäßig zählen nur private
+Angebote. Das sind **Angebotspreise**: Verkauft wird oft 10–20 % darunter. Genaue Suchbegriffe (Marke und Modell)
+machen das Ergebnis besser.
+
+### Suchen beobachten
+
+`kleinanzeigen_save_search` speichert eine Suche unter einem Namen in `searches.yaml` im Arbeitsordner.
+`kleinanzeigen_check_saved_searches` meldet danach nur die Anzeigen, die seit dem letzten Abruf neu sind.
+Zusammen mit geplanten Aufgaben deines Clients (zum Beispiel einer Routine in Claude) wird daraus eine
+Benachrichtigung:
+
+```txt
+Prüf jeden Morgen um 8 Uhr meine gespeicherten Kleinanzeigen-Suchen und schick mir die neuen Treffer.
+```
+
+Gespeicherte Suchen gibt es auch im Modus `KLEINANZEIGEN_READ_ONLY=true`. Sie ändern nur Dateien im Arbeitsordner,
+nie dein Konto. `searches.yaml` darfst du von Hand bearbeiten.
+
 ### Rücksichtsvoll suchen
 
 Der Server wartet zwischen zwei Anfragen an kleinanzeigen.de mindestens eine Sekunde und meldet sich mit einem
@@ -211,8 +241,19 @@ Zeig mir Titel, Beschreibung, Preis und Fotos, bevor du etwas veröffentlichst.
 
 | Tool | Was es macht |
 |---|---|
-| `kleinanzeigen_search` | Stichwörter, Ort + Umkreis, Preisspanne, Kategorie, Angebot/Gesuch, privat/gewerblich, Sortierung, Seiten mit 25 Treffern. Vorschläge außerhalb der Suche kommen getrennt als `nearby_items`. |
+| `kleinanzeigen_search` | Stichwörter, Ort + Umkreis, Preisspanne, Kategorie, Angebot/Gesuch, privat/gewerblich, Versand/Abholung, Sortierung, Seiten mit 25 Treffern. Datum (`posted_date`) und Entfernung (`distance_km`) auch als Werte. Vorschläge außerhalb der Suche kommen getrennt als `nearby_items`. |
 | `kleinanzeigen_get_listing` | Vollständige Anzeige per ID oder URL: Beschreibung, Merkmale, alle Bilder, Versand, Ort, öffentliche Verkäuferinfos |
+| `kleinanzeigen_get_seller_ads` | Alle Anzeigen eines Verkäufers mit öffentlichem Profil (privat/gewerblich, aktiv seit, Abzeichen) |
+| `kleinanzeigen_price_check` | Marktpreis in einem Aufruf: Median, Quartile, VB-Anteil und Beispiele aus bis zu 3 Ergebnisseiten, ohne Gesuche und Ausreißer |
+| `kleinanzeigen_find_category` | Kategorie-ID (für die Suche) und Kategoriepfad (für eigene Anzeigen) nach Namen, offline |
+
+### Gespeicherte Suchen (ohne Konto)
+
+| Tool | Was es macht |
+|---|---|
+| `kleinanzeigen_save_search` | Speichert eine Suche unter einem Namen im Arbeitsordner; was jetzt online ist, gilt als gesehen |
+| `kleinanzeigen_check_saved_searches` | Meldet pro gespeicherter Suche nur die neuen Anzeigen seit dem letzten Abruf |
+| `kleinanzeigen_delete_saved_search` | Löscht eine gespeicherte Suche |
 
 ### Deine Anzeigen
 
@@ -234,11 +275,13 @@ Zeig mir Titel, Beschreibung, Preis und Fotos, bevor du etwas veröffentlichst.
 | `kleinanzeigen_import_online_ads` | Lädt Anzeigen aus deinem Konto in den Arbeitsordner |
 | `kleinanzeigen_check_setup` | Bot gefunden? Arbeitsordner, Zugangsdaten, Browser-Sitzung, nächste Schritte |
 
-Mit `KLEINANZEIGEN_READ_ONLY=true` werden nur die lesenden Tools registriert.
+Mit `KLEINANZEIGEN_READ_ONLY=true` werden nur die lesenden Tools und die gespeicherten Suchen registriert.
 
 ### Ressourcen und Prompts
 
 - `kleinanzeigen://guide/ad-fields`: wie jedes Anzeigenfeld ausgefüllt wird, mit erlaubten Werten
+- `kleinanzeigen://categories`: alle Kategorien mit ID und Kategoriepfad
+- `kleinanzeigen://saved-searches`: die gespeicherten Suchen mit dem Zeitpunkt des letzten Abrufs
 - `kleinanzeigen://local-ad/{name}`: eine lokale Anzeige als JSON (auflistbar)
 - Prompts `find_deal` (suchen und vergleichen) und `create_ad` (Preise recherchieren, schreiben, veröffentlichen)
 
@@ -267,6 +310,8 @@ Aufbau des Arbeitsordners:
 ```txt
 ~/Kleinanzeigen/
 ├── config.yaml                    Konfiguration von kleinanzeigen-bot (darfst du bearbeiten, wird nie überschrieben)
+├── searches.yaml                  gespeicherte Suchen (darfst du bearbeiten)
+├── .kleinanzeigen-mcp-seen.json   welche Treffer die gespeicherten Suchen schon gemeldet haben
 ├── .kleinanzeigen-mcp-run.yaml    pro Lauf abgeleitet (Auswahl der Anzeigen, headless)
 ├── .browser-profile/              angemeldete Browser-Sitzung
 └── ads/
@@ -324,15 +369,21 @@ npm test             # vitest: Parser, alle Tools gegen einen Fake-Bot, beide Pr
 npm run lint         # biome
 npm run typecheck
 npm run inspect      # MCP Inspector gegen dist/index.js
+npm run test:live    # drei Anfragen an das echte kleinanzeigen.de: verstehen die Parser die Seiten noch?
+npm run update:categories   # src/search/categories.json neu von kleinanzeigen.de lesen
 ```
 
 Die Tests nutzen synthetische HTML-Fixtures, die den echten Seiten nachgebaut sind, und `test/helpers/fake-bot.mjs`
-anstelle von kleinanzeigen-bot.
+anstelle von kleinanzeigen-bot. Der Workflow `live-check.yml` führt `npm run test:live` jeden Montag aus und eröffnet
+ein Issue mit dem Label `parser-broken`, wenn Kleinanzeigen seine Seiten geändert hat.
 
 ## ⚠️ Bekannte Einschränkungen
 
 - **Keine offizielle API:** Die Suche liest das HTML von kleinanzeigen.de. Ändert Kleinanzeigen seine Seiten, können
-  Ergebnisse unvollständig sein, bis der Parser angepasst ist. Bitte eröffne dann ein Issue.
+  Ergebnisse unvollständig sein, bis der Parser angepasst ist. Ein wöchentlicher Live-Check fällt das meist vorher
+  auf; sonst eröffne bitte ein Issue.
+- **Preis-Check:** Kleinanzeigen zeigt keine Verkaufspreise, nur aktuelle Angebote. Der Median ist ein Richtwert.
+- **Kategorien** sind mit dem Paket ausgeliefert (Stand Dezember 2026). Neue Kategorien kommen mit einem Update.
 - **Bot-Schutz:** Kleinanzeigen kann zu viele Anfragen sperren (HTTP 429/403) oder Anmeldungen aus einem IP-Bereich
   („IP-Bereich vorübergehend gesperrt“). Die Tools melden das; warte, statt es gleich erneut zu versuchen.
 - **Manuelle Anmeldeschritte** (Code per SMS oder E-Mail, CAPTCHA) gehen nicht über MCP. Führ dafür
