@@ -28,3 +28,6 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node dist/index.js --version
+      # Packs the Claude Desktop bundle with only the runtime dependencies and starts it once.
+      - if: matrix.node == 24
+        run: npm run pack:mcpb

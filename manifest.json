@@ -29,7 +29,8 @@
         "KLEINANZEIGEN_BOT_PATH": "${user_config.bot_path}",
         "KLEINANZEIGEN_UPLOAD_DIRS": "${user_config.upload_dir}",
         "KLEINANZEIGEN_READ_ONLY": "${user_config.read_only}",
-        "KLEINANZEIGEN_CONFIRMATION": "${user_config.confirmation}"
+        "KLEINANZEIGEN_CONFIRMATION": "${user_config.confirmation}",
+        "KLEINANZEIGEN_MCPB": "true"
       }
     }
   },

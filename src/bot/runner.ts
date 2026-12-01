@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Config } from '../config.js';
+import { type Config, loginStep } from '../config.js';
 import { logger } from '../logger.js';
 import { UserFacingError } from '../util/errors.js';
 import { requireCommand } from './capabilities.js';
@@ -87,7 +87,7 @@ async function checkBrake(config: Config): Promise<void> {
       ? `Kleinanzeigen blocked sign-ins from this IP range at ${clock(brake.since)}. To keep the block from getting longer, ` +
           `this server makes no account requests until ${clock(brake.until)}. Tell the user; do not retry before then.`
       : `Kleinanzeigen asked for a CAPTCHA or a verification code at ${clock(brake.since)}. Account requests are paused ` +
-          'until the user runs `npx -y kleinanzeigen-mcp-v2 login` in a terminal and completes the sign-in ' +
+          `until the user ${loginStep(config)} and completes the sign-in ` +
           `(or until ${clock(brake.until)}). Do not retry before that.`,
   );
 }
@@ -286,7 +286,7 @@ export async function runBot(config: Config, opts: BotRunOptions): Promise<BotRu
   const raw = await runBotRaw(config, { ...opts, online: !OFFLINE_COMMANDS.has(opts.command) });
   const result = summarize(raw.exitCode, raw.stderr);
   if (raw.exitCode !== 0) {
-    const hint = failureHint(`${raw.stderr}\n${raw.stdout}`);
+    const hint = failureHint(`${raw.stderr}\n${raw.stdout}`, loginStep(config));
     const detail = result.errors.length
       ? result.errors.slice(-5).join('\n')
       : lines(raw.stderr).slice(-5).join('\n');

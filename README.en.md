@@ -21,7 +21,10 @@ claude mcp add kleinanzeigen \
 ```
 
 The password is then stored in plain text in your client's config file: use a password you use nowhere else, or the
-`.mcpb` bundle (`npm run pack:mcpb`), which marks it as a sensitive field. Point `KLEINANZEIGEN_UPLOAD_DIRS` at a
+Claude Desktop extension: download `kleinanzeigen-mcp-v2-<version>.mcpb` from the
+[latest release](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/releases/latest) and open it. It asks for the
+values on install, marks the password as a sensitive field and needs no Node.js (except for the one-time `login` in a
+terminal, below). Build it yourself with `npm run pack:mcpb`. Point `KLEINANZEIGEN_UPLOAD_DIRS` at a
 folder just for the photos you sell, not at `~/Pictures`.
 
 For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads:
@@ -30,7 +33,9 @@ For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads
    it on `PATH` (or set `KLEINANZEIGEN_BOT_PATH`). Drafts and category fields need the `preview` release.
 2. Sign in once in a terminal (SMS code or CAPTCHA may be required): `npx -y kleinanzeigen-mcp-v2@1 login`, run
    outside a checkout of this repo. If `KLEINANZEIGEN_BOT_USERNAME` or `KLEINANZEIGEN_BOT_PASSWORD` is not set there,
-   it asks for them (the password without echo) and passes them to that run only. The browser profile in the
+   it asks for them (the password without echo) and passes them to that run only. Add `--bot-path` and `--workspace`
+   when the bot is not on `PATH` or you use another workspace; the tools tell you the exact command. This step needs
+   Node.js 22 or newer, also with the `.mcpb` extension. The browser profile in the
    workspace works like a password; keep the workspace out of cloud sync folders.
 3. Ask your assistant to run `kleinanzeigen_check_setup`.
 

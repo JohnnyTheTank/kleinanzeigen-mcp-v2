@@ -572,6 +572,8 @@ describe('online tools', () => {
     expect(res.isError).toBe(true);
     expect(text(res)).toMatch(/exit code 1/);
     expect(text(res)).toMatch(/npx -y kleinanzeigen-mcp-v2 login/);
+    // The terminal does not see the server's environment, so the hint carries both paths.
+    expect(text(res)).toContain(`--bot-path "${env.config.botPath}" --workspace "${env.config.workspace}"`);
   });
 
   it('explains a missing bot', async () => {
@@ -852,7 +854,7 @@ describe('account protection', () => {
     await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
     delete process.env.FAKE_BOT_MODE;
     const paused = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
-    expect(text(paused)).toMatch(/paused until the user runs `npx -y kleinanzeigen-mcp-v2 login`/);
+    expect(text(paused)).toMatch(/paused until the user runs `npx -y kleinanzeigen-mcp-v2 login --bot-path /);
 
     await new Promise((r) => setTimeout(r, 20));
     await markLogin(env.config);

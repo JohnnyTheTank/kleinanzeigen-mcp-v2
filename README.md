@@ -98,9 +98,16 @@ Trag das in `claude_desktop_config.json` ein (Einstellungen → Entwickler → K
 }
 ```
 
-Alternativ baut `npm run pack:mcpb` ein `.mcpb`-Paket zur Ein-Klick-Installation, das diese Werte bei der
-Installation abfragt. Dort ist das Passwort als vertrauliches Feld markiert, statt im Klartext in der JSON-Datei zu
-stehen.
+**Einfacher: die Erweiterung (`.mcpb`).** Lade `kleinanzeigen-mcp-v2-<version>.mcpb` vom
+[neuesten Release](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/releases/latest) und öffne die Datei per
+Doppelklick. Claude Desktop zeigt dann den Installationsdialog und fragt nach E-Mail, Passwort, Fotoordner und
+Bot-Programm. Node.js brauchst du dafür nicht, und das Passwort ist ein
+vertrauliches Feld statt Klartext in der JSON-Datei. Nur für die einmalige Anmeldung im Terminal
+([Schritt 3](#3-einmal-anmelden)) brauchst du Node.js 22 oder neuer.
+
+Die Herkunft der Datei prüfst du mit
+`gh attestation verify kleinanzeigen-mcp-v2-<version>.mcpb --repo JohnnyTheTank/kleinanzeigen-mcp-v2`. Selbst bauen
+kannst du sie mit `npm run pack:mcpb`.
 
 </details>
 
@@ -156,6 +163,13 @@ npx -y kleinanzeigen-mcp-v2@1 login
 
 Die Umgebungsvariablen deines MCP-Servers gelten im Terminal nicht. Fehlen `KLEINANZEIGEN_BOT_USERNAME` oder
 `KLEINANZEIGEN_BOT_PASSWORD`, fragt `login` danach (das Passwort verdeckt) und gibt sie nur an diesen Lauf weiter.
+Liegt der Bot nicht im `PATH` oder nutzt du einen anderen Arbeitsordner, gib beides mit:
+`login --bot-path /pfad/zu/kleinanzeigen-bot --workspace /pfad/zum/ordner`. Die Tools nennen dir den passenden
+Befehl, wenn eine Anmeldung nötig ist.
+
+Mit der Claude-Desktop-Erweiterung (`.mcpb`) brauchst du für diesen Schritt Node.js 22 oder neuer
+([nodejs.org](https://nodejs.org)). Die Erweiterung bringt ihr eigenes Node.js mit, aber nur für Claude Desktop, nicht
+für das Terminal.
 
 Es öffnet sich ein Browserfenster. Schließ dort die Anmeldung ab und drück dann im Terminal ENTER. Die Sitzung wird
 im Browserprofil des Arbeitsordners gespeichert (`~/Kleinanzeigen/.browser-profile`), spätere Läufe arbeiten deshalb
@@ -386,7 +400,8 @@ ein Issue mit dem Label `parser-broken`, wenn Kleinanzeigen seine Seiten geände
 - **Bot-Schutz:** Kleinanzeigen kann zu viele Anfragen sperren (HTTP 429/403) oder Anmeldungen aus einem IP-Bereich
   („IP-Bereich vorübergehend gesperrt“). Die Tools melden das; warte, statt es gleich erneut zu versuchen.
 - **Manuelle Anmeldeschritte** (Code per SMS oder E-Mail, CAPTCHA) gehen nicht über MCP. Führ dafür
-  `npx -y kleinanzeigen-mcp-v2 login` im Terminal aus.
+  `npx -y kleinanzeigen-mcp-v2 login` im Terminal aus. Das braucht Node.js, auch wenn du die Claude-Desktop-Erweiterung
+  nutzt.
 - **Auswertung der Bot-Ausgabe:** Ergebnisse von Bot-Läufen werden aus der Konsolenausgabe des Bots gelesen. Der
   Server liefert immer die `DONE:`-Zeile des Bots, Warnungen und das Ende des Logs mit. So geht nichts verloren, wenn
   sich ein Meldungsformat ändert.
