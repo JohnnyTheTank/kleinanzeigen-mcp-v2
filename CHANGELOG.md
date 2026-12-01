@@ -4,6 +4,16 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.2.2] - 2026-12-01
+
+### Behoben
+
+- `kleinanzeigen-mcp-v2 login` brach ohne Meldung ab und öffnete kein Browserfenster, wenn im Terminal
+  `KLEINANZEIGEN_BOT_USERNAME` oder `KLEINANZEIGEN_BOT_PASSWORD` fehlten (die Variablen des MCP-Servers gelten dort
+  nicht). `login` fragt jetzt nach den fehlenden Zugangsdaten, das Passwort verdeckt, und gibt sie nur an diesen
+  Lauf weiter (#7).
+- Bricht kleinanzeigen-bot bei `login` ab, nennt der Befehl jetzt den Exit-Code und den Pfad zur Logdatei.
+
 ## [1.2.1] - 2026-12-01
 
 Gefunden vom ersten Lauf des neuen Live-Checks (#5).
