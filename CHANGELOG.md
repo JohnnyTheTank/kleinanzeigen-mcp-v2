@@ -4,6 +4,17 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.2.1] - 2026-12-01
+
+Gefunden vom ersten Lauf des neuen Live-Checks (#5).
+
+### Behoben
+
+- `kleinanzeigen_get_seller_ads` liefert jetzt auch den Titel und die URL von Anzeigen, deren Titel auf der
+  Verkäuferseite nicht verlinkt ist. Bisher kamen sie mit leerem Titel.
+- `kleinanzeigen_get_seller_ads` liest weitere Seiten: Verkäuferseiten zeigen 25 Anzeigen pro Seite. Das Ergebnis
+  trägt jetzt `page` und `next_page`, und das Tool nimmt `page` an.
+
 ## [1.2.0] - 2026-12-01
 
 Suchen, bepreisen und beobachten.

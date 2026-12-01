@@ -285,8 +285,11 @@ export function parseListingPage(
 
 /** One card of a seller's ad list (/s-bestandsliste.html, the older "aditem" layout). */
 function parseSellerCard(article: HTMLElement, id: string, finalUrl: string, now: Date): ListingSummary {
-  const link = article.querySelector('.aditem-main--middle h2 a') ?? article.querySelector('h2 a');
-  const href = article.getAttribute('data-href') ?? link?.getAttribute('href');
+  // The title is a link, or for some ads a plain <span class="ellipsis ref-not-linked" data-url>.
+  const heading = article.querySelector('.aditem-main--middle h2') ?? article.querySelector('h2');
+  const link = heading?.querySelector('a, [data-url]');
+  const href =
+    article.getAttribute('data-href') ?? link?.getAttribute('href') ?? link?.getAttribute('data-url');
   const location = opt(article.querySelector('.aditem-main--top--left')?.text);
   const posted = opt(article.querySelector('.aditem-main--top--right')?.text);
   const postedDate = parsePostedDate(posted, now);
@@ -302,7 +305,7 @@ function parseSellerCard(article: HTMLElement, id: string, finalUrl: string, now
   const count = clean(article.querySelector('.galleryimage--counter')?.text);
   return {
     id,
-    title: clean(link?.text),
+    title: clean((link ?? heading)?.text),
     url: absolute(finalUrl, href) ?? '',
     price: parsePrice(price?.text),
     ...(oldPrice ? { old_price: oldPrice } : {}),
@@ -327,6 +330,11 @@ export function parseSellerPage(html: string, finalUrl: string, now: Date = new 
   const userId = finalUrl.match(/userId=(\d+)/)?.[1] ?? profile?.getAttribute('data-followed-user') ?? '';
   const type = details.find((d) => /nutzer/i.test(d));
   const activeSince = details.find((d) => /aktiv seit/i.test(d))?.replace(/^Aktiv seit\s*/i, '');
+  // 25 ads per page; further pages are linked as ?userId=...&pageNum=2.
+  const page = Number(finalUrl.match(/[?&]pageNum=(\d+)/)?.[1] ?? 1);
+  const hasNext = root
+    .querySelectorAll('a[href*="s-bestandsliste.html"]')
+    .some((a) => new RegExp(`[?&]pageNum=${page + 1}(?:&|$)`).test(a.getAttribute('href') ?? ''));
   const seen = new Set<string>();
   const items: ListingSummary[] = [];
   for (const article of root.querySelectorAll('article[data-adid]')) {
@@ -341,6 +349,8 @@ export function parseSellerPage(html: string, finalUrl: string, now: Date = new 
   }
   return {
     url: finalUrl,
+    page,
+    next_page: hasNext ? page + 1 : null,
     seller: {
       user_id: userId,
       ...(name ? { name } : {}),
