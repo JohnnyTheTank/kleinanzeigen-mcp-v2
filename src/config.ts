@@ -26,6 +26,8 @@ const csv = z
   );
 
 const EnvSchema = z.object({
+  /** Set by manifest.json: the server runs as a Claude Desktop extension (.mcpb). */
+  KLEINANZEIGEN_MCPB: booleanish(false),
   KLEINANZEIGEN_WORKSPACE: optionalString,
   KLEINANZEIGEN_BOT_PATH: optionalString,
   KLEINANZEIGEN_READ_ONLY: booleanish(false),
@@ -62,6 +64,8 @@ export interface Config {
   workspace: string;
   /** kleinanzeigen-bot executable (absolute path or a name looked up on PATH). */
   botPath: string;
+  /** Runs as a Claude Desktop extension (.mcpb), whose Node.js the user's terminal does not have. */
+  bundled: boolean;
   readOnly: boolean;
   headless: boolean;
   confirmation: 'elicitation' | 'tool';
@@ -73,6 +77,9 @@ export interface Config {
   http: { baseUrl: string; timeoutMs: number; minIntervalMs: number };
   logLevel: Env['LOG_LEVEL'];
 }
+
+const DEFAULT_WORKSPACE = '~/Kleinanzeigen';
+const DEFAULT_BOT = 'kleinanzeigen-bot';
 
 export class ConfigError extends Error {
   override name = 'ConfigError';
@@ -91,10 +98,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new ConfigError(`Ungültige Konfiguration in den Umgebungsvariablen:\n${issues}`);
   }
   const e = parsed.data;
-  const botPath = e.KLEINANZEIGEN_BOT_PATH ? expandHome(e.KLEINANZEIGEN_BOT_PATH) : 'kleinanzeigen-bot';
+  const botPath = e.KLEINANZEIGEN_BOT_PATH ? expandHome(e.KLEINANZEIGEN_BOT_PATH) : DEFAULT_BOT;
   return {
-    workspace: path.resolve(expandHome(e.KLEINANZEIGEN_WORKSPACE ?? '~/Kleinanzeigen')),
+    workspace: path.resolve(expandHome(e.KLEINANZEIGEN_WORKSPACE ?? DEFAULT_WORKSPACE)),
     botPath: botPath.includes(path.sep) ? path.resolve(botPath) : botPath,
+    bundled: e.KLEINANZEIGEN_MCPB,
     readOnly: e.KLEINANZEIGEN_READ_ONLY,
     headless: e.KLEINANZEIGEN_HEADLESS,
     confirmation: e.KLEINANZEIGEN_CONFIRMATION,
@@ -108,4 +116,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     logLevel: e.LOG_LEVEL,
   };
+}
+
+/**
+ * The one-time sign-in in a terminal (`kleinanzeigen-mcp-v2 login`), as a phrase for hints:
+ * "the user <runs ...>". The terminal does not see this server's environment, so a bot path or
+ * workspace that differs from the default goes on the command line. A Claude Desktop extension
+ * brings its own Node.js, which the terminal does not have, so the hint says that npx needs one.
+ */
+export function loginStep(config?: Pick<Config, 'botPath' | 'workspace' | 'bundled'>): string {
+  let command = 'npx -y kleinanzeigen-mcp-v2 login';
+  if (config && config.botPath !== DEFAULT_BOT) command += ` --bot-path "${config.botPath}"`;
+  if (config && config.workspace !== path.resolve(expandHome(DEFAULT_WORKSPACE))) {
+    command += ` --workspace "${config.workspace}"`;
+  }
+  const node = config?.bundled
+    ? ' (this needs Node.js 22 or newer on the computer, from https://nodejs.org; the Claude Desktop extension does not install it)'
+    : '';
+  return `runs \`${command}\` in a terminal${node}`;
 }

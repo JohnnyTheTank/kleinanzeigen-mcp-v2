@@ -1,3 +1,4 @@
+import { loginStep } from '../config.js';
 import type { BotRunSummary, OnlineAd } from './schemas.js';
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escape sequences start with ESC
@@ -111,8 +112,14 @@ export function summarize(exitCode: number | null, stderr: string): BotRunSummar
  */
 export type FailureKind = 'ip_blocked' | 'signin' | 'credentials' | 'category' | 'form';
 
-/** Turns known failure patterns into a kind and a next step for the user. */
-export function classifyFailure(output: string): { kind: FailureKind; hint: string } | undefined {
+/**
+ * Turns known failure patterns into a kind and a next step for the user. `login` is how the user
+ * signs in once (see loginStep), with this server's bot path and workspace.
+ */
+export function classifyFailure(
+  output: string,
+  login: string = loginStep(),
+): { kind: FailureKind; hint: string } | undefined {
   const o = stripAnsi(output);
   if (/IP_RANGE_BLOCKED|IP-Bereich vorübergehend gesperrt/i.test(o)) {
     return {
@@ -123,13 +130,13 @@ export function classifyFailure(output: string): { kind: FailureKind; hint: stri
   if (/captcha/i.test(o)) {
     return {
       kind: 'signin',
-      hint: 'Kleinanzeigen showed a CAPTCHA. Ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal, solve it in the browser window, and then retry.',
+      hint: `Kleinanzeigen showed a CAPTCHA. Ask the user to sign in once: the user ${login} and solves the CAPTCHA in the browser window. Then retry.`,
     };
   }
   if (/Press ENTER|Press a key|EOFError|interactive terminal|SMS|verification/i.test(o)) {
     return {
       kind: 'signin',
-      hint: 'Kleinanzeigen needs a manual step (SMS or e-mail code, or a challenge). Ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal, finish the sign-in in the browser window, and then retry.',
+      hint: `Kleinanzeigen needs a manual step (SMS or e-mail code, or a challenge). Ask the user to sign in once: the user ${login} and finishes the sign-in in the browser window. Then retry.`,
     };
   }
   if (/\$\{KLEINANZEIGEN_BOT_(USERNAME|PASSWORD)\}|login\.(username|password)/.test(o)) {
@@ -141,7 +148,7 @@ export function classifyFailure(output: string): { kind: FailureKind; hint: stri
   if (/Login could not be confirmed|Auth0|password step|Logging in\.\.\.[\s\S]*Error/i.test(o)) {
     return {
       kind: 'signin',
-      hint: 'Signing in to Kleinanzeigen failed. Check the credentials, or ask the user to run `npx -y kleinanzeigen-mcp-v2 login` in a terminal once, then retry.',
+      hint: `Signing in to Kleinanzeigen failed. Check the credentials, or ask the user to sign in once: the user ${login}. Then retry.`,
     };
   }
   const more = o.match(/asks for one more selection under '([^']+)'[^:]*:\s*([^\n]+)/);
@@ -164,8 +171,8 @@ export function classifyFailure(output: string): { kind: FailureKind; hint: stri
 }
 
 /** Turns known failure patterns into a next step for the user. */
-export function failureHint(output: string): string | undefined {
-  return classifyFailure(output)?.hint;
+export function failureHint(output: string, login?: string): string | undefined {
+  return classifyFailure(output, login)?.hint;
 }
 
 /** Replaces every occurrence of the given secrets (and the lowercase form) with [redacted]. */

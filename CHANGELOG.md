@@ -4,6 +4,22 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+
+- Jedes Release hängt die Claude-Desktop-Erweiterung `kleinanzeigen-mcp-v2-<version>.mcpb` an, mit
+  Build-Provenienz (`gh attestation verify`). Installation per Doppelklick, ohne eigenes Node.js.
+- `login` und `init` nehmen `--bot-path` und `--workspace` an, weil das Terminal die Umgebungsvariablen des
+  MCP-Clients nicht sieht.
+
+### Geändert
+
+- `npm run pack:mcpb` packt nur noch die Laufzeit-Abhängigkeiten: 2,9 MB statt 66 MB. Das Paket startet vor dem
+  Packen einmal zur Probe. CI baut es bei jedem Push mit.
+- Die Anmelde-Hinweise der Tools nennen den vollständigen `login`-Befehl, mit Bot-Pfad und Arbeitsordner, wenn sie
+  vom Standard abweichen. In der Claude-Desktop-Erweiterung sagen sie dazu, dass das Terminal dafür Node.js braucht.
+
 ## [1.2.2] - 2026-12-01
 
 ### Behoben

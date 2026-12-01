@@ -6,7 +6,7 @@ import { botCommands, UPDATE_HINT, unsupportedTools } from '../bot/capabilities.
 import { lines } from '../bot/parse.js';
 import { BotNotFoundError, INSTALL_HINT, runBotRaw } from '../bot/runner.js';
 import { BROWSER_PROFILE_DIR, ensureWorkspace, listLocalAds } from '../bot/workspace.js';
-import type { Config } from '../config.js';
+import { type Config, loginStep } from '../config.js';
 import { guard, LOCAL_READ, ok, type ToolDeps } from './common.js';
 
 /** Folders of cloud sync clients: a workspace there would sync the signed-in browser session. */
@@ -158,7 +158,7 @@ export function registerAccountTools({ server, config }: ToolDeps) {
       }
       if (!session) {
         next.push(
-          'Sign in once: the user runs `npx -y kleinanzeigen-mcp-v2 login` in a terminal and completes the sign-in in the browser window.',
+          `Sign in once: the user ${loginStep(config)} and completes the sign-in in the browser window.`,
         );
       }
       if (config.uploadDirs.length === 0) next.push('Set KLEINANZEIGEN_UPLOAD_DIRS to allow images for ads.');

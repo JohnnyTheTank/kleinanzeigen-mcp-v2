@@ -26,8 +26,10 @@ Aufruf:
   kleinanzeigen-mcp-v2 init       legt den Arbeitsordner an (config.yaml, ads/) und zeigt, wo er liegt
   kleinanzeigen-mcp-v2 login      einmalige Anmeldung bei Kleinanzeigen in einem sichtbaren Browserfenster
 
-  --version, -v     zeigt die Version
-  --help, -h        zeigt diese Hilfe
+  --bot-path <datei>    Programmdatei von kleinanzeigen-bot (statt KLEINANZEIGEN_BOT_PATH)
+  --workspace <ordner>  Arbeitsordner (statt KLEINANZEIGEN_WORKSPACE)
+  --version, -v         zeigt die Version
+  --help, -h            zeigt diese Hilfe
 
 Die Konfiguration kommt aus Umgebungsvariablen, siehe .env.example und README.md.`;
 
@@ -118,6 +120,10 @@ async function main() {
       version: { type: 'boolean', short: 'v' },
       // Accepted for symmetry with thingiverse-mcp-v2; stdio is the only transport.
       transport: { type: 'string', short: 't', default: 'stdio' },
+      // For init and login in a terminal, which does not see the MCP client's environment. The
+      // server's sign-in hints put them on the command line when they differ from the default.
+      'bot-path': { type: 'string' },
+      workspace: { type: 'string' },
     },
   });
   if (values.help) return void console.log(HELP);
@@ -127,7 +133,11 @@ async function main() {
       'Nur stdio wird unterstützt: Der Bot braucht einen lokalen Browser und lokale Dateien.',
     );
   }
-  const config = loadConfig();
+  const config = loadConfig({
+    ...process.env,
+    ...(values['bot-path'] ? { KLEINANZEIGEN_BOT_PATH: values['bot-path'] } : {}),
+    ...(values.workspace ? { KLEINANZEIGEN_WORKSPACE: values.workspace } : {}),
+  });
   const command = positionals[0];
   if (command === 'init') {
     const ws = await ensureWorkspace(config);

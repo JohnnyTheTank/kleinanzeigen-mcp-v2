@@ -1,4 +1,5 @@
-# Publishes a version tag (v1.2.3) to npm and then to the official MCP Registry. Both sign in with
+# Publishes a version tag (v1.2.3) to npm and then to the official MCP Registry, and attaches the
+# Claude Desktop bundle (.mcpb) to the GitHub release. npm and the registry sign in with
 # GitHub OIDC, so there is no long-lived token to leak:
 # - npm Trusted Publishing accepts exactly this repository, this workflow file and the "npm"
 #   environment, and attaches provenance (built here, not on a laptop).
@@ -122,3 +123,47 @@ jobs:
             sleep 60
           done
           exit 1
+
+  # ── Claude Desktop bundle (.mcpb) on the GitHub release ──────────────────────────────────────
+  # Runs after publish, which checked that the tag matches package.json and manifest.json. Creates
+  # the release with the tag's CHANGELOG section if it does not exist yet, and replaces the asset
+  # on a re-run.
+  mcpb:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the asset
+      id-token: write # sign the build provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          # The bundle is shipped to users; build it without a shared cache.
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run pack:mcpb
+      # Lets users check where the file was built: gh attestation verify <file> --repo <this repo>
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: kleinanzeigen-mcp-v2-*.mcpb
+      - name: Attach to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # The CHANGELOG section of this version, without its heading.
+            awk -v v="$version" '
+              $0 ~ "^## \\[" v "\\]" { on = 1; next }
+              on && /^## \[/ { exit }
+              on { print }
+            ' CHANGELOG.md > notes.md
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Release $version" --notes-file notes.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" "kleinanzeigen-mcp-v2-${version}.mcpb" --clobber
