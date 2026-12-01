@@ -28,9 +28,9 @@ For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads
 
 1. Install the [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases) binary and put
    it on `PATH` (or set `KLEINANZEIGEN_BOT_PATH`). Drafts and category fields need the `preview` release.
-2. Sign in once in a terminal (SMS code or CAPTCHA may be required). Read the password without echo so it stays out
-   of your shell history: `printf 'Password: ' && read -rs KLEINANZEIGEN_BOT_PASSWORD && export KLEINANZEIGEN_BOT_PASSWORD`,
-   then `KLEINANZEIGEN_BOT_USERNAME=you@example.com npx -y kleinanzeigen-mcp-v2@1 login`. The browser profile in the
+2. Sign in once in a terminal (SMS code or CAPTCHA may be required): `npx -y kleinanzeigen-mcp-v2@1 login`, run
+   outside a checkout of this repo. If `KLEINANZEIGEN_BOT_USERNAME` or `KLEINANZEIGEN_BOT_PASSWORD` is not set there,
+   it asks for them (the password without echo) and passes them to that run only. The browser profile in the
    workspace works like a password; keep the workspace out of cloud sync folders.
 3. Ask your assistant to run `kleinanzeigen_check_setup`.
 

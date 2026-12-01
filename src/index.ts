@@ -1,12 +1,23 @@
 import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { resolveBotPath } from './bot/runner.js';
-import { ensureWorkspace, markLogin, writeRunConfig } from './bot/workspace.js';
+import {
+  ensureWorkspace,
+  type MissingCredential,
+  markLogin,
+  missingCredentials,
+  readConfigDoc,
+  writeRunConfig,
+} from './bot/workspace.js';
 import { type Config, ConfigError, loadConfig } from './config.js';
 import { logger } from './logger.js';
 import { SERVER_VERSION } from './server.js';
+import { ask, PromptCancelled } from './util/prompt.js';
 
 const BOT_INSTALL_URL = 'https://github.com/Second-Hand-Friends/kleinanzeigen-bot#installation';
+/** Where kleinanzeigen-bot writes its log, relative to the workspace it runs in. */
+const BOT_LOG_FILE = 'kleinanzeigen-bot.log';
 
 const HELP = `kleinanzeigen-mcp-v2 ${SERVER_VERSION}
 
@@ -20,6 +31,43 @@ Aufruf:
 
 Die Konfiguration kommt aus Umgebungsvariablen, siehe .env.example und README.md.`;
 
+/**
+ * kleinanzeigen-bot stops with only a line in its log file when a ${VAR} placeholder of config.yaml
+ * is unset, and the MCP client's environment does not reach this terminal. So ask for those values
+ * here and hand them to the bot alone. Returns undefined when the user gave none.
+ */
+async function askForCredentials(
+  missing: MissingCredential[],
+  configFile: string,
+): Promise<Record<string, string> | undefined> {
+  const values: Record<string, string> = {};
+  if (missing.length === 0) return values;
+  console.log(
+    `\n${configFile} liest die Zugangsdaten aus ${missing.map((m) => m.variable).join(' und ')}, ` +
+      'hier nicht gesetzt.\nGib sie ein (sie gehen nur an diesen Lauf von kleinanzeigen-bot und werden nicht gespeichert):',
+  );
+  try {
+    for (const { field, variable } of missing) {
+      const value = await ask(field === 'password' ? 'Kleinanzeigen-Passwort: ' : 'Kleinanzeigen-E-Mail: ', {
+        hidden: field === 'password',
+      });
+      if (!value) {
+        console.error(`Ohne ${variable} kann sich kleinanzeigen-bot nicht anmelden. Abgebrochen.`);
+        return undefined;
+      }
+      values[variable] = value;
+    }
+  } catch (err) {
+    if (err instanceof PromptCancelled) {
+      console.error('Abgebrochen.');
+      return undefined;
+    }
+    throw err;
+  }
+  console.log('');
+  return values;
+}
+
 /** Runs kleinanzeigen-bot's interactive login in this terminal, with the workspace's browser profile. */
 async function login(config: Config): Promise<number> {
   if (!process.stdin.isTTY) {
@@ -27,14 +75,18 @@ async function login(config: Config): Promise<number> {
     return 1;
   }
   const ws = await ensureWorkspace(config);
-  const runConfig = await writeRunConfig(config, { headless: false });
   console.log(`Arbeitsordner: ${ws.dir}`);
+  const credentials = await askForCredentials(missingCredentials(await readConfigDoc(config)), ws.configFile);
+  if (!credentials) return 1;
+  const runConfig = await writeRunConfig(config, { headless: false });
   console.log('Es öffnet sich ein Browserfenster. Melde dich dort bei Kleinanzeigen an (inklusive SMS-Code');
   console.log('oder CAPTCHA), komm dann hierher zurück und drück ENTER.\n');
   const bin = await resolveBotPath(config.botPath);
+  let started = true;
   const code = await new Promise<number>((resolve) => {
     const child = spawn(bin, ['login', '--workspace-mode=portable', `--config=${runConfig}`, '--lang=en'], {
       cwd: ws.dir,
+      env: { ...process.env, ...credentials },
       stdio: 'inherit',
     });
     child.on('error', (err: NodeJS.ErrnoException) => {
@@ -43,12 +95,18 @@ async function login(config: Config): Promise<number> {
           ? `kleinanzeigen-bot wurde unter "${config.botPath}" nicht gefunden. Installation: ${BOT_INSTALL_URL}`
           : String(err),
       );
+      started = false;
       resolve(1);
     });
     child.on('close', (code) => resolve(code ?? 1));
   });
   // Lets a running MCP server resume account runs it paused after a CAPTCHA or code request.
   if (code === 0) await markLogin(config).catch(() => undefined);
+  // The bot writes most errors only to its log file, so point there instead of ending silently.
+  else if (started)
+    console.error(
+      `\nkleinanzeigen-bot hat mit Code ${code} abgebrochen. Details: ${path.join(ws.dir, BOT_LOG_FILE)}`,
+    );
   return code;
 }
 

@@ -147,16 +147,15 @@ Die Dateinamen auf der Release-Seite folgen dem Muster `kleinanzeigen-bot-<os>-<
 ### 3. Einmal anmelden
 
 Wenn sich ein Browser zum ersten Mal anmeldet, verlangt Kleinanzeigen einen Code per SMS oder E-Mail, manchmal auch
-ein CAPTCHA. Das erledigst du einmal im Terminal, mit denselben Umgebungsvariablen wie dein MCP-Server. Tipp das
-Passwort nicht direkt in die Befehlszeile, sonst landet es in deiner Shell-History. Lies es so verdeckt ein:
+ein CAPTCHA. Das erledigst du einmal im Terminal. Führ den Befehl außerhalb eines Checkouts dieses Repos aus (etwa in
+deinem Home-Ordner), sonst findet `npx` das Kommando nicht:
 
 ```bash
-printf 'Kleinanzeigen-Passwort: ' && read -rs KLEINANZEIGEN_BOT_PASSWORD && export KLEINANZEIGEN_BOT_PASSWORD && echo
+npx -y kleinanzeigen-mcp-v2@1 login
 ```
 
-```bash
-KLEINANZEIGEN_BOT_USERNAME=du@example.com npx -y kleinanzeigen-mcp-v2@1 login
-```
+Die Umgebungsvariablen deines MCP-Servers gelten im Terminal nicht. Fehlen `KLEINANZEIGEN_BOT_USERNAME` oder
+`KLEINANZEIGEN_BOT_PASSWORD`, fragt `login` danach (das Passwort verdeckt) und gibt sie nur an diesen Lauf weiter.
 
 Es öffnet sich ein Browserfenster. Schließ dort die Anmeldung ab und drück dann im Terminal ENTER. Die Sitzung wird
 im Browserprofil des Arbeitsordners gespeichert (`~/Kleinanzeigen/.browser-profile`), spätere Läufe arbeiten deshalb
