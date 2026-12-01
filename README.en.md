@@ -23,19 +23,20 @@ claude mcp add kleinanzeigen \
 The password is then stored in plain text in your client's config file: use a password you use nowhere else, or the
 Claude Desktop extension: download `kleinanzeigen-mcp-v2-<version>.mcpb` from the
 [latest release](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/releases/latest) and open it. It asks for the
-values on install, marks the password as a sensitive field and needs no Node.js (except for the one-time `login` in a
-terminal, below). Build it yourself with `npm run pack:mcpb`. Point `KLEINANZEIGEN_UPLOAD_DIRS` at a
+values on install, marks the password as a sensitive field and needs no Node.js, also not for signing in. Build it yourself with `npm run pack:mcpb`. Point `KLEINANZEIGEN_UPLOAD_DIRS` at a
 folder just for the photos you sell, not at `~/Pictures`.
 
 For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads:
 
 1. Install the [kleinanzeigen-bot](https://github.com/Second-Hand-Friends/kleinanzeigen-bot/releases) binary and put
    it on `PATH` (or set `KLEINANZEIGEN_BOT_PATH`). Drafts and category fields need the `preview` release.
-2. Sign in once in a terminal (SMS code or CAPTCHA may be required): `npx -y kleinanzeigen-mcp-v2@1 login`, run
-   outside a checkout of this repo. If `KLEINANZEIGEN_BOT_USERNAME` or `KLEINANZEIGEN_BOT_PASSWORD` is not set there,
-   it asks for them (the password without echo) and passes them to that run only. Add `--bot-path` and `--workspace`
-   when the bot is not on `PATH` or you use another workspace; the tools tell you the exact command. This step needs
-   Node.js 22 or newer, also with the `.mcpb` extension. The browser profile in the
+2. Sign in once (SMS code or CAPTCHA may be required). In the chat: ask your assistant to sign you in;
+   `kleinanzeigen_login` opens a browser window on your computer, where you enter the code, then you confirm in the
+   chat. Or in a terminal: `npx -y kleinanzeigen-mcp-v2@1 login`, run outside a checkout of this repo. If
+   `KLEINANZEIGEN_BOT_USERNAME` or `KLEINANZEIGEN_BOT_PASSWORD` is not set there, it asks for them (the password
+   without echo) and passes them to that run only. Add `--bot-path` and `--workspace` when the bot is not on `PATH` or
+   you use another workspace; the tools tell you the exact command. The terminal way needs Node.js 22 or newer, also
+   with the `.mcpb` extension. The browser profile in the
    workspace works like a password; keep the workspace out of cloud sync folders.
 3. Ask your assistant to run `kleinanzeigen_check_setup`.
 
@@ -53,7 +54,8 @@ For search only, leave out the `KLEINANZEIGEN_BOT_*` variables. For your own ads
 - **Your account:** `kleinanzeigen_list_my_ads`, `kleinanzeigen_get_category_fields`, `kleinanzeigen_publish_ads`,
   `kleinanzeigen_save_drafts`, `kleinanzeigen_update_online_ads`, `kleinanzeigen_set_ads_reserved`,
   `kleinanzeigen_extend_ads`, `kleinanzeigen_delete_online_ads`, `kleinanzeigen_import_online_ads`
-- **Setup:** `kleinanzeigen_check_setup`
+- **Setup:** `kleinanzeigen_check_setup`, `kleinanzeigen_login` (sign-in in a visible browser window; not in
+  read-only mode)
 
 Publishing, updating, reserving and deleting ask for confirmation first. The confirmation lists what becomes public
 or is lost (price, location, a public street or phone number, photo file names, the start of the description, what

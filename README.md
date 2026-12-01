@@ -101,9 +101,8 @@ Trag das in `claude_desktop_config.json` ein (Einstellungen → Entwickler → K
 **Einfacher: die Erweiterung (`.mcpb`).** Lade `kleinanzeigen-mcp-v2-<version>.mcpb` vom
 [neuesten Release](https://github.com/JohnnyTheTank/kleinanzeigen-mcp-v2/releases/latest) und öffne die Datei per
 Doppelklick. Claude Desktop zeigt dann den Installationsdialog und fragt nach E-Mail, Passwort, Fotoordner und
-Bot-Programm. Node.js brauchst du dafür nicht, und das Passwort ist ein
-vertrauliches Feld statt Klartext in der JSON-Datei. Nur für die einmalige Anmeldung im Terminal
-([Schritt 3](#3-einmal-anmelden)) brauchst du Node.js 22 oder neuer.
+Bot-Programm. Node.js brauchst du dafür nicht, auch nicht für die Anmeldung ([Schritt 3](#3-einmal-anmelden)), und
+das Passwort ist ein vertrauliches Feld statt Klartext in der JSON-Datei.
 
 Die Herkunft der Datei prüfst du mit
 `gh attestation verify kleinanzeigen-mcp-v2-<version>.mcpb --repo JohnnyTheTank/kleinanzeigen-mcp-v2`. Selbst bauen
@@ -154,8 +153,16 @@ Die Dateinamen auf der Release-Seite folgen dem Muster `kleinanzeigen-bot-<os>-<
 ### 3. Einmal anmelden
 
 Wenn sich ein Browser zum ersten Mal anmeldet, verlangt Kleinanzeigen einen Code per SMS oder E-Mail, manchmal auch
-ein CAPTCHA. Das erledigst du einmal im Terminal. Führ den Befehl außerhalb eines Checkouts dieses Repos aus (etwa in
-deinem Home-Ordner), sonst findet `npx` das Kommando nicht:
+ein CAPTCHA. Das geht auf zwei Wegen:
+
+**Im Chat:** Sag deinem Assistenten „Melde mich bei Kleinanzeigen an“. Das Tool `kleinanzeigen_login` öffnet ein
+Browserfenster auf deinem Rechner und füllt E-Mail und Passwort aus der Konfiguration aus. Du gibst dort den Code ein
+oder löst das CAPTCHA und bestätigst danach im Chat (Clients mit Dialogen fragen dich direkt). Das ist der Weg für die
+Claude-Desktop-Erweiterung, denn er braucht kein Node.js im Terminal. Der Assistent bekommt Code und Passwort nie zu
+sehen und soll auch nicht danach fragen.
+
+**Im Terminal:** Führ den Befehl außerhalb eines Checkouts dieses Repos aus (etwa in deinem Home-Ordner), sonst
+findet `npx` das Kommando nicht:
 
 ```bash
 npx -y kleinanzeigen-mcp-v2@1 login
@@ -167,14 +174,13 @@ Liegt der Bot nicht im `PATH` oder nutzt du einen anderen Arbeitsordner, gib bei
 `login --bot-path /pfad/zu/kleinanzeigen-bot --workspace /pfad/zum/ordner`. Die Tools nennen dir den passenden
 Befehl, wenn eine Anmeldung nötig ist.
 
-Mit der Claude-Desktop-Erweiterung (`.mcpb`) brauchst du für diesen Schritt Node.js 22 oder neuer
-([nodejs.org](https://nodejs.org)). Die Erweiterung bringt ihr eigenes Node.js mit, aber nur für Claude Desktop, nicht
-für das Terminal.
+Der Terminal-Weg braucht Node.js 22 oder neuer, auch mit der Claude-Desktop-Erweiterung: Ihr eigenes Node.js gilt nur
+für Claude Desktop.
 
 Es öffnet sich ein Browserfenster. Schließ dort die Anmeldung ab und drück dann im Terminal ENTER. Die Sitzung wird
 im Browserprofil des Arbeitsordners gespeichert (`~/Kleinanzeigen/.browser-profile`), spätere Läufe arbeiten deshalb
-im Hintergrund (headless). Fragt Kleinanzeigen später erneut nach, sagen die Tools das, und du führst `login`
-noch einmal aus.
+im Hintergrund (headless). Fragt Kleinanzeigen später erneut nach, sagen die Tools das, und du meldest dich auf einem
+der beiden Wege noch einmal an.
 
 > [!CAUTION]
 > Das Browserprofil wirkt wie ein Passwort: Wer den Ordner kopiert, ist in deinem Konto angemeldet. Leg den
@@ -287,6 +293,7 @@ Zeig mir Titel, Beschreibung, Preis und Fotos, bevor du etwas veröffentlichst.
 | `kleinanzeigen_delete_online_ads` | Löscht Anzeigen aus deinem Konto (fragt vorher) |
 | `kleinanzeigen_import_online_ads` | Lädt Anzeigen aus deinem Konto in den Arbeitsordner |
 | `kleinanzeigen_check_setup` | Bot gefunden? Arbeitsordner, Zugangsdaten, Browser-Sitzung, nächste Schritte |
+| `kleinanzeigen_login` | Anmeldung in einem sichtbaren Browserfenster, für Code per SMS/E-Mail oder CAPTCHA. Wartet über mehrere Aufrufe auf dich (`done: true`, `cancel: true`). Nicht im Nur-Lesen-Modus |
 
 Mit `KLEINANZEIGEN_READ_ONLY=true` werden nur die lesenden Tools und die gespeicherten Suchen registriert.
 
@@ -362,8 +369,9 @@ ausführen.
   Modell ist angewiesen, ihnen nicht zu folgen. Die eigentliche Sicherung bleibt deine Bestätigung: Lies sie, bevor
   du zustimmst.
 - **Schutz vor Kontosperren:** Meldet Kleinanzeigen eine Sperre des IP-Bereichs, macht der Server zwei Stunden lang
-  keine Anfragen an dein Konto. Nach einem CAPTCHA oder einer Code-Abfrage pausiert er, bis du `login` ausgeführt
-  hast (höchstens 30 Minuten). Zwischen zwei Bot-Läufen, die sich anmelden, liegen mindestens 5 Sekunden.
+  keine Anfragen an dein Konto. Nach einem CAPTCHA oder einer Code-Abfrage pausiert er, bis du dich mit
+  `kleinanzeigen_login` oder `login` wieder angemeldet hast (höchstens 30 Minuten). Während `kleinanzeigen_login` auf
+  dich wartet, startet der Server keine anderen Bot-Läufe; nach 15 Minuten schließt er das Browserfenster. Zwischen zwei Bot-Läufen, die sich anmelden, liegen mindestens 5 Sekunden.
 - **Lokale Dateien:** Bilder werden nur aus `KLEINANZEIGEN_UPLOAD_DIRS` gelesen, nie aus versteckten Ordnern.
   Symlinks werden vorher aufgelöst, und nur JPG, PNG und WebP bis 20 MB werden angenommen.
 - **Seitenanfragen** gehen nur an kleinanzeigen.de, senden nie Cookies mit und sind gedrosselt.
@@ -399,9 +407,10 @@ ein Issue mit dem Label `parser-broken`, wenn Kleinanzeigen seine Seiten geände
 - **Kategorien** sind mit dem Paket ausgeliefert (Stand Dezember 2026). Neue Kategorien kommen mit einem Update.
 - **Bot-Schutz:** Kleinanzeigen kann zu viele Anfragen sperren (HTTP 429/403) oder Anmeldungen aus einem IP-Bereich
   („IP-Bereich vorübergehend gesperrt“). Die Tools melden das; warte, statt es gleich erneut zu versuchen.
-- **Manuelle Anmeldeschritte** (Code per SMS oder E-Mail, CAPTCHA) gehen nicht über MCP. Führ dafür
-  `npx -y kleinanzeigen-mcp-v2 login` im Terminal aus. Das braucht Node.js, auch wenn du die Claude-Desktop-Erweiterung
-  nutzt.
+- **Manuelle Anmeldeschritte** (Code per SMS oder E-Mail, CAPTCHA) brauchen ein sichtbares Browserfenster auf
+  dem Rechner, auf dem der Server läuft. `kleinanzeigen_login` funktioniert deshalb nur lokal, nicht auf einem Server
+  ohne Bildschirm. Der Server erkennt die Warteschritte an der Ausgabe des Bots („Press ENTER …“); ändert der Bot
+  diesen Text, meldet das Tool „running“, bis die Anmeldung endet.
 - **Auswertung der Bot-Ausgabe:** Ergebnisse von Bot-Läufen werden aus der Konsolenausgabe des Bots gelesen. Der
   Server liefert immer die `DONE:`-Zeile des Bots, Warnungen und das Ende des Logs mit. So geht nichts verloren, wenn
   sich ein Meldungsformat ändert.

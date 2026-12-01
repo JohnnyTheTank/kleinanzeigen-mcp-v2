@@ -91,7 +91,36 @@ if (mode === 'leak') {
   );
   process.exit(1);
 }
-if (mode === 'sleep') {
+if (command === 'login' && mode.startsWith('login_prompt')) {
+  // Like the real bot when Kleinanzeigen asks for a code: an input() prompt without a newline on
+  // stdout, then it waits for ENTER. login_prompt2 asks twice (code, then CAPTCHA).
+  const prompts = mode === 'login_prompt2' ? 2 : 1;
+  let answered = 0;
+  const ask = () => {
+    log(
+      'WARNING',
+      '# Device verification message detected. Please follow the instruction displayed in the Browser.',
+    );
+    process.stdout.write('Press ENTER when done...');
+  };
+  banner();
+  log('INFO', `Logging in as ${process.env.KLEINANZEIGEN_BOT_USERNAME}...`);
+  ask();
+  process.stdin.setEncoding('utf8').on('data', (data) => {
+    for (let i = 0; i < data.split('\n').length - 1; i++) {
+      answered++;
+      if (answered >= prompts) {
+        log('INFO', 'DONE: Logged in.');
+        process.exit(0);
+      }
+      ask();
+    }
+  });
+  process.stdin.on('end', () => {
+    log('ERROR', 'EOFError: EOF when reading a line');
+    process.exit(1);
+  });
+} else if (mode === 'sleep') {
   setTimeout(() => process.exit(0), 30_000);
 } else {
   if (command !== 'version') banner();

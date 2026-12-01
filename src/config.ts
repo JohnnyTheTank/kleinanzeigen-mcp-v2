@@ -119,19 +119,33 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 }
 
 /**
- * The one-time sign-in in a terminal (`kleinanzeigen-mcp-v2 login`), as a phrase for hints:
- * "the user <runs ...>". The terminal does not see this server's environment, so a bot path or
- * workspace that differs from the default goes on the command line. A Claude Desktop extension
- * brings its own Node.js, which the terminal does not have, so the hint says that npx needs one.
+ * The one-time sign-in in a terminal (`kleinanzeigen-mcp-v2 login`). The terminal does not see this
+ * server's environment, so a bot path or workspace that differs from the default goes on the
+ * command line.
  */
-export function loginStep(config?: Pick<Config, 'botPath' | 'workspace' | 'bundled'>): string {
+export function loginCommand(config?: Pick<Config, 'botPath' | 'workspace'>): string {
   let command = 'npx -y kleinanzeigen-mcp-v2 login';
   if (config && config.botPath !== DEFAULT_BOT) command += ` --bot-path "${config.botPath}"`;
   if (config && config.workspace !== path.resolve(expandHome(DEFAULT_WORKSPACE))) {
     command += ` --workspace "${config.workspace}"`;
   }
+  return command;
+}
+
+/**
+ * How the user signs in again after a CAPTCHA or a verification code, as one or two sentences for
+ * hints. kleinanzeigen_login does it from the chat (not registered in read-only mode); the terminal
+ * command is the fallback. A Claude Desktop extension brings its own Node.js, which the terminal
+ * does not have, so the fallback says that npx needs one.
+ */
+export function signInHint(config?: Pick<Config, 'botPath' | 'workspace' | 'bundled' | 'readOnly'>): string {
   const node = config?.bundled
     ? ' (this needs Node.js 22 or newer on the computer, from https://nodejs.org; the Claude Desktop extension does not install it)'
     : '';
-  return `runs \`${command}\` in a terminal${node}`;
+  const terminal = `the user runs \`${loginCommand(config)}\` in a terminal${node} and finishes the sign-in in the browser window.`;
+  if (config?.readOnly) return `To sign in again, ${terminal}`;
+  return (
+    "Sign in with kleinanzeigen_login: it opens a browser window on the user's computer, where the user enters the " +
+    `code or solves the CAPTCHA. Alternatively ${terminal}`
+  );
 }
