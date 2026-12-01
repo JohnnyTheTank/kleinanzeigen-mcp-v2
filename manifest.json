@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "kleinanzeigen-mcp-v2",
   "display_name": "Kleinanzeigen",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Kleinanzeigen.de durchsuchen und eigene Anzeigen veröffentlichen und verwalten.",
-  "long_description": "Durchsucht Anzeigen auf kleinanzeigen.de nach Stichwort, Ort, Umkreis, Preis und Kategorie und liest vollständige Anzeigen. Mit installiertem kleinanzeigen-bot bereitest du Anzeigen aus deinen Fotos vor und kannst sie in deinem Konto veröffentlichen, aktualisieren, reservieren, verlängern oder löschen. Öffentliche und zerstörende Aktionen fragen vorher nach.",
+  "long_description": "Durchsucht Anzeigen auf kleinanzeigen.de nach Stichwort, Ort, Umkreis, Preis und Kategorie und liest vollständige Anzeigen. Mit installiertem kleinanzeigen-bot bereitest du Anzeigen aus deinen Fotos vor und kannst sie in deinem Konto veröffentlichen, aktualisieren, reservieren, verlängern oder löschen. Fragt Kleinanzeigen nach einem SMS-Code oder CAPTCHA, öffnet sich ein Browserfenster, in dem du die Anmeldung abschließt. Öffentliche und zerstörende Aktionen fragen vorher nach.",
   "author": {
     "name": "Jonathan Hornung",
     "url": "https://github.com/JohnnyTheTank"
