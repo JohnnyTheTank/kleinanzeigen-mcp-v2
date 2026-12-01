@@ -10,6 +10,11 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 
 - Jedes Release hängt die Claude-Desktop-Erweiterung `kleinanzeigen-mcp-v2-<version>.mcpb` an, mit
   Build-Provenienz (`gh attestation verify`). Installation per Doppelklick, ohne eigenes Node.js.
+- `kleinanzeigen_login`: Anmeldung aus dem Chat, ohne Terminal und ohne Node.js. Das Tool startet
+  `kleinanzeigen-bot login` mit sichtbarem Browser und den Zugangsdaten aus der Konfiguration. Fragt Kleinanzeigen nach
+  einem Code oder CAPTCHA, wartet es auf die Nutzer:in: mit Dialog direkt, sonst über einen zweiten Aufruf mit
+  `done: true`. Hebt die Pause nach einem CAPTCHA auf. Andere Bot-Läufe werden währenddessen abgelehnt, nach
+  15 Minuten schließt der Server den Browser. Nicht im Nur-Lesen-Modus.
 - `login` und `init` nehmen `--bot-path` und `--workspace` an, weil das Terminal die Umgebungsvariablen des
   MCP-Clients nicht sieht.
 
@@ -17,8 +22,9 @@ Alle wichtigen Änderungen an diesem Projekt stehen hier. Das Format folgt
 
 - `npm run pack:mcpb` packt nur noch die Laufzeit-Abhängigkeiten: 2,9 MB statt 66 MB. Das Paket startet vor dem
   Packen einmal zur Probe. CI baut es bei jedem Push mit.
-- Die Anmelde-Hinweise der Tools nennen den vollständigen `login`-Befehl, mit Bot-Pfad und Arbeitsordner, wenn sie
-  vom Standard abweichen. In der Claude-Desktop-Erweiterung sagen sie dazu, dass das Terminal dafür Node.js braucht.
+- Die Anmelde-Hinweise der Tools nennen zuerst `kleinanzeigen_login` und als Alternative den vollständigen
+  `login`-Befehl, mit Bot-Pfad und Arbeitsordner, wenn sie vom Standard abweichen. In der Claude-Desktop-Erweiterung
+  sagen sie dazu, dass der Terminal-Weg Node.js braucht.
 
 ## [1.2.2] - 2026-12-01
 

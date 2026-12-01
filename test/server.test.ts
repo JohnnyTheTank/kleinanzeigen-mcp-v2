@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
+import { stopAllLogins } from '../src/bot/login.js';
 import { resolveBotPath } from '../src/bot/runner.js';
 import { markLogin } from '../src/bot/workspace.js';
 import { loadConfig } from '../src/config.js';
@@ -35,6 +36,7 @@ beforeEach(async () => {
   env = await testEnv();
 });
 afterEach(async () => {
+  stopAllLogins();
   await h?.close();
   h = undefined;
   await env.cleanup();
@@ -68,6 +70,7 @@ describe('tool list', () => {
       'kleinanzeigen_delete_online_ads',
       'kleinanzeigen_import_online_ads',
       'kleinanzeigen_check_setup',
+      'kleinanzeigen_login',
     ]);
     const hints = (name: string) => tools.find((t) => t.name === name)?.annotations;
     for (const name of [
@@ -854,12 +857,125 @@ describe('account protection', () => {
     await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
     delete process.env.FAKE_BOT_MODE;
     const paused = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
-    expect(text(paused)).toMatch(/paused until the user runs `npx -y kleinanzeigen-mcp-v2 login --bot-path /);
+    expect(text(paused)).toMatch(/paused until the user signs in again/);
+    expect(text(paused)).toMatch(/Sign in with kleinanzeigen_login/);
+    expect(text(paused)).toMatch(/`npx -y kleinanzeigen-mcp-v2 login --bot-path /);
 
     await new Promise((r) => setTimeout(r, 20));
     await markLogin(env.config);
     const again = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
     expect(again.isError, text(again)).toBeFalsy();
+  });
+});
+
+describe('kleinanzeigen_login', () => {
+  beforeEach(() => {
+    process.env.KLEINANZEIGEN_BOT_USERNAME = 'max@example.com';
+    process.env.KLEINANZEIGEN_BOT_PASSWORD = 'geheim-123';
+  });
+
+  const loginCalls = async () => (await env.calls()).filter((c) => c.args[0] === 'login');
+
+  it('signs in with a visible browser when Kleinanzeigen asks for nothing', async () => {
+    h = await connect({ config: env.config });
+    const res = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    expect(res.isError, text(res)).toBeFalsy();
+    expect(res.structuredContent).toMatchObject({ status: 'signed_in' });
+    const [call] = await loginCalls();
+    expect(call?.config).not.toMatch(/--headless/);
+    expect(JSON.stringify(res)).not.toContain('max@example.com');
+    await expect(stat(path.join(env.workspace, '.kleinanzeigen-mcp-login'))).resolves.toBeTruthy();
+  });
+
+  it('waits for the user and sends ENTER on done: true (no dialog)', async () => {
+    process.env.FAKE_BOT_MODE = 'login_prompt';
+    h = await connect({ config: env.config });
+    const first = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    expect(first.structuredContent).toMatchObject({ status: 'waiting_for_user' });
+    expect(text(first)).toMatch(/done: true/);
+    expect(JSON.stringify(first)).not.toContain('max@example.com');
+
+    // Other bot runs do not queue behind the user.
+    const busy = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    expect(busy.isError).toBe(true);
+    expect(text(busy)).toMatch(/sign-in with kleinanzeigen_login is in progress/);
+
+    const second = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: { done: true } });
+    expect(second.structuredContent).toMatchObject({ status: 'signed_in' });
+    delete process.env.FAKE_BOT_MODE;
+    const after = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    expect(after.isError, text(after)).toBeFalsy();
+  });
+
+  it.each(['modern', 'legacy'] as const)('asks in a dialog for each step (%s era)', async (era) => {
+    process.env.FAKE_BOT_MODE = 'login_prompt2';
+    const asked: string[] = [];
+    h = await connect({
+      config: env.config,
+      era,
+      elicitation: ({ message }) => {
+        asked.push(message);
+        return { action: 'accept', content: { done: true } };
+      },
+    });
+    let res = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    // A client may hand the dialog back to the model as a result; the next call continues.
+    for (let i = 0; i < 3 && (res.structuredContent as { status?: string })?.status !== 'signed_in'; i++) {
+      res = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    }
+    expect(res.isError, text(res)).toBeFalsy();
+    expect(res.structuredContent).toMatchObject({ status: 'signed_in' });
+    expect(asked).toHaveLength(2);
+    expect(asked[0]).toMatch(/browser window/);
+  });
+
+  it('keeps the browser open when the dialog is declined, and stops on cancel', async () => {
+    process.env.FAKE_BOT_MODE = 'login_prompt';
+    h = await connect({ config: env.config, elicitation: () => ({ action: 'decline' }) });
+    const declined = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    expect(declined.structuredContent).toMatchObject({ status: 'waiting_for_user' });
+    expect(text(declined)).toMatch(/dialog was declined/);
+
+    const cancelled = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: { cancel: true } });
+    expect(cancelled.structuredContent).toMatchObject({ status: 'cancelled' });
+    // The browser is released, but the account still waits for its code: account runs stay paused.
+    const after = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    expect(text(after)).not.toMatch(/in progress/);
+    expect(text(after)).toMatch(/paused until the user signs in again/);
+  });
+
+  it('lifts the pause after a CAPTCHA', async () => {
+    process.env.FAKE_BOT_MODE = 'captcha';
+    h = await connect({ config: env.config });
+    await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    delete process.env.FAKE_BOT_MODE;
+    const paused = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    expect(text(paused)).toMatch(/paused/);
+
+    await new Promise((r) => setTimeout(r, 20));
+    const login = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    expect(login.structuredContent).toMatchObject({ status: 'signed_in' });
+    const again = await h.client.callTool({ name: 'kleinanzeigen_list_my_ads', arguments: {} });
+    expect(again.isError, text(again)).toBeFalsy();
+  });
+
+  it('refuses without credentials and never asks for them in chat', async () => {
+    delete process.env.KLEINANZEIGEN_BOT_USERNAME;
+    delete process.env.KLEINANZEIGEN_BOT_PASSWORD;
+    h = await connect({ config: env.config });
+    const res = await h.client.callTool({ name: 'kleinanzeigen_login', arguments: {} });
+    expect(res.isError).toBe(true);
+    expect(text(res)).toMatch(/KLEINANZEIGEN_BOT_USERNAME/);
+    expect(text(res)).toMatch(/Never ask for the password in chat/);
+    expect(await loginCalls()).toHaveLength(0);
+  });
+
+  it('is not registered in read-only mode', async () => {
+    await env.cleanup();
+    env = await testEnv({ KLEINANZEIGEN_READ_ONLY: 'true' });
+    h = await connect({ config: env.config });
+    const { tools } = await h.client.listTools();
+    expect(tools.map((t) => t.name)).not.toContain('kleinanzeigen_login');
   });
 });
 
