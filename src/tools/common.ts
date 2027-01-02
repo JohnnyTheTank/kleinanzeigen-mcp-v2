@@ -108,8 +108,7 @@ export const ConfirmInput = {
 };
 
 export type Confirmation =
-  | { proceed: true }
-  | { proceed: false; result: CallToolResult | ReturnType<typeof inputRequired> };
+  { proceed: true } | { proceed: false; result: CallToolResult | ReturnType<typeof inputRequired> };
 
 /**
  * Human-in-the-loop confirmation for destructive or public actions. `message` is what the user
